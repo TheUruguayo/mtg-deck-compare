@@ -1,4 +1,5 @@
 import type { ComparisonResult, Deck, ScryfallCard } from "../types";
+import { normalizeName } from "../lib/normalize";
 import { CardGroup } from "./CardGroup";
 
 interface ComparisonViewProps {
@@ -7,68 +8,144 @@ interface ComparisonViewProps {
   meta: Map<string, ScryfallCard>;
 }
 
+/** Unique card count of a deck, matched the same way the engine matches. */
+function uniqueSize(deck: Deck): number {
+  const seen = new Set<string>();
+  for (const c of deck.cards) seen.add(normalizeName(c.name));
+  return seen.size;
+}
+
+function pct(part: number, whole: number): number {
+  return whole > 0 ? Math.round((part / whole) * 100) : 0;
+}
+
 /**
- * Full comparison view. Assumes decks[0] is the MAIN deck (mainIndex === 0).
- * Sections:
- *   a) Común a todos los mazos (result.commonToAll)
- *   b) Per secondary deck: intersection with the main deck
- *   c) Cartas únicas por mazo (result.uniquePerDeck)
+ * Full comparison view. Assumes decks[mainIndex] is the MAIN deck.
+ * Layout:
+ *   1. Overview — main deck + one overlap stat card per secondary deck.
+ *   2. Común a todos los mazos (result.commonToAll).
+ *   3. Comparación con {main} — per secondary deck intersection + overlap %.
+ *   4. Cartas únicas por mazo (result.uniquePerDeck).
  */
 export function ComparisonView({ decks, result, meta }: ComparisonViewProps) {
-  const mainDeck = decks[result.mainIndex];
+  const main = result.mainIndex;
+  const mainDeck = decks[main];
+  const sizes = decks.map(uniqueSize);
+  const mainSize = sizes[main];
+
+  const secondaries = decks
+    .map((deck, i) => ({ deck, i }))
+    .filter(({ i }) => i !== main);
+
+  const commonPct = pct(result.commonToAll.length, mainSize);
 
   return (
     <div className="comparison">
-      <CardGroup
-        title="Común a todos los mazos"
-        cards={result.commonToAll}
-        meta={meta}
-        emptyText="Ninguna carta en común entre todos los mazos."
-      />
+      {/* 1. Overview -------------------------------------------------------- */}
+      <section className="overview">
+        <div className="overview__main">
+          <span className="overview__eyebrow">Mazo principal</span>
+          <h2 className="overview__deck">{mainDeck.name}</h2>
+          <span className="overview__size">{mainSize} cartas únicas</span>
+        </div>
 
+        <div className="overview__stats">
+          {secondaries.map(({ deck, i }) => {
+            const shared = result.intersectionWithMain[i]?.length ?? 0;
+            const p = pct(shared, mainSize);
+            return (
+              <div className="statcard" key={deck.id}>
+                <span className="statcard__name" title={deck.name}>
+                  {deck.name}
+                </span>
+                <span className="statcard__pct">{p}%</span>
+                <span className="statcard__detail">
+                  {shared} de {mainSize} en común
+                </span>
+                <div className="overlap overlap--sm">
+                  <div className="overlap__bar" style={{ width: `${p}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. Común a todos --------------------------------------------------- */}
+      <div className="comparison__section">
+        <h2 className="comparison__section-title">Común a todos los mazos</h2>
+        <CardGroup
+          title={`En los ${decks.length} mazos`}
+          accent="gold"
+          cards={result.commonToAll}
+          count={result.commonToAll.length}
+          statLabel={`${commonPct}% del principal`}
+          pct={commonPct}
+          meta={meta}
+          emptyText="Ninguna carta aparece en todos los mazos a la vez."
+        />
+      </div>
+
+      {/* 3. Comparación con el principal ------------------------------------ */}
       <div className="comparison__section">
         <h2 className="comparison__section-title">
-          En común con el mazo principal
+          Comparación con {mainDeck.name}
         </h2>
-        {decks.map((deck, i) => {
-          if (i === result.mainIndex) return null;
+        {secondaries.map(({ deck, i }) => {
+          const cards = result.intersectionWithMain[i] ?? [];
+          const p = pct(cards.length, mainSize);
+          const pDeck = pct(cards.length, sizes[i]);
           return (
             <CardGroup
               key={deck.id}
-              title={
+              accent="info"
+              title={deck.name}
+              cards={cards}
+              count={cards.length}
+              statLabel={
                 <>
-                  {mainDeck.name} <span className="cap">∩</span> {deck.name}
+                  {p}% del principal · {pDeck}% de este mazo
                 </>
               }
-              cards={result.intersectionWithMain[i] ?? []}
+              pct={p}
               meta={meta}
-              emptyText="Sin cartas en común con el mazo principal."
+              emptyText="No comparte ninguna carta con el mazo principal."
             />
           );
         })}
       </div>
 
+      {/* 4. Cartas únicas por mazo ------------------------------------------ */}
       <div className="comparison__section">
         <h2 className="comparison__section-title">Cartas únicas por mazo</h2>
         <div className="subgroup-list">
-          {decks.map((deck, i) => (
-            <CardGroup
-              key={deck.id}
-              variant="subgroup"
-              title={
-                deck.id === mainDeck.id ? (
-                  <>
-                    {deck.name} <span className="tag">principal</span>
-                  </>
-                ) : (
-                  deck.name
-                )
-              }
-              cards={result.uniquePerDeck[i] ?? []}
-              meta={meta}
-              emptyText="Sin cartas exclusivas de este mazo."
-            />
-          ))}
+          {decks.map((deck, i) => {
+            const cards = result.uniquePerDeck[i] ?? [];
+            const p = pct(cards.length, sizes[i]);
+            const isMain = i === main;
+            return (
+              <CardGroup
+                key={deck.id}
+                variant="subgroup"
+                accent="unique"
+                title={
+                  isMain ? (
+                    <>
+                      {deck.name} <span className="tag">principal</span>
+                    </>
+                  ) : (
+                    deck.name
+                  )
+                }
+                cards={cards}
+                count={cards.length}
+                statLabel={`${p}% exclusivas`}
+                pct={p}
+                meta={meta}
+                emptyText="No tiene cartas exclusivas: todas están en algún otro mazo."
+              />
+            );
+          })}
         </div>
       </div>
     </div>

@@ -26,12 +26,22 @@ function apiUrls(id: string): string[] {
 }
 
 // CORS proxies to wrap an API URL with, in order. First success wins.
-function proxied(apiUrl: string): string[] {
-  return [
-    `https://corsproxy.io/?url=${encodeURIComponent(apiUrl)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(apiUrl)}`,
-  ];
+// `wrapped` proxies return `{ contents: "<json string>" }` instead of raw JSON.
+interface Proxy {
+  url: (apiUrl: string) => string;
+  wrapped?: boolean;
 }
+
+const PROXIES: Proxy[] = [
+  { url: (u) => `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(u)}` },
+  { url: (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}` },
+  { url: (u) => `https://thingproxy.freeboard.io/fetch/${u}` },
+  { url: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+  {
+    url: (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+    wrapped: true,
+  },
+];
 
 // --- Raw Moxfield response shapes (only the fields we read) -----------------
 
@@ -94,14 +104,22 @@ function extractMainboard(data: MoxResponse): DeckCard[] {
  */
 async function fetchViaProxies(id: string): Promise<MoxResponse | null> {
   for (const apiUrl of apiUrls(id)) {
-    for (const proxyUrl of proxied(apiUrl)) {
+    for (const proxy of PROXIES) {
       try {
-        const res = await fetch(proxyUrl, {
+        const res = await fetch(proxy.url(apiUrl), {
           headers: { Accept: "application/json" },
         });
         if (!res.ok) continue;
-        const json = (await res.json()) as MoxResponse;
-        if (json && typeof json === "object") return json;
+        let json: unknown;
+        if (proxy.wrapped) {
+          // allorigins /get returns { contents: "<stringified json>" }.
+          const outer = (await res.json()) as { contents?: string };
+          json = outer.contents ? JSON.parse(outer.contents) : null;
+        } else {
+          json = await res.json();
+        }
+        // Guard against proxies that echo an HTML error page as text.
+        if (json && typeof json === "object") return json as MoxResponse;
       } catch {
         // Try the next proxy / endpoint.
       }

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import type { ScryfallCard } from "../types";
 import { CardTile } from "./CardTile";
 
+export type GroupAccent = "gold" | "info" | "unique";
+
 interface CardGroupProps {
   title: ReactNode;
   cards: string[];
@@ -10,11 +12,19 @@ interface CardGroupProps {
   emptyText: string;
   /** Render as a lighter sub-group (used inside "unique per deck"). */
   variant?: "panel" | "subgroup";
+  /** Color accent for the header rule and the progress bar. */
+  accent?: GroupAccent;
+  /** Big stat number shown on the right (defaults to cards.length). */
+  count?: number;
+  /** Small label under the stat number, e.g. "16% del principal". */
+  statLabel?: ReactNode;
+  /** 0–100 overlap percentage; renders a progress bar when provided. */
+  pct?: number;
 }
 
 /**
- * A titled panel with a count badge and a responsive grid of card tiles.
- * Renders an empty-state message when there are no cards.
+ * A titled panel with a stat (count + optional %), an optional overlap bar, and
+ * a responsive grid of card tiles. Shows an empty-state message when empty.
  */
 export function CardGroup({
   title,
@@ -22,13 +32,43 @@ export function CardGroup({
   meta,
   emptyText,
   variant = "panel",
+  accent = "gold",
+  count,
+  statLabel,
+  pct,
 }: CardGroupProps) {
+  const n = count ?? cards.length;
   return (
-    <section className={variant === "panel" ? "group" : "subgroup"}>
+    <section
+      className={`group group--${accent} ${
+        variant === "subgroup" ? "group--sub" : ""
+      }`}
+    >
       <header className="group__header">
         <h3 className="group__title">{title}</h3>
-        <span className="group__count">{cards.length}</span>
+        <div className="group__stat">
+          <span className="group__count">{n}</span>
+          {statLabel != null && (
+            <span className="group__stat-label">{statLabel}</span>
+          )}
+        </div>
       </header>
+
+      {pct != null && (
+        <div
+          className="overlap"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="overlap__bar"
+            style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+          />
+        </div>
+      )}
+
       {cards.length === 0 ? (
         <p className="group__empty">{emptyText}</p>
       ) : (

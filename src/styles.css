@@ -13,6 +13,10 @@
   --text-muted: #9a9ba3;
   --accent: #c9a227;
   --accent-soft: rgba(201, 162, 39, 0.15);
+  --info: #6cb6ff;
+  --info-soft: rgba(108, 182, 255, 0.14);
+  --unique: #b98cff;
+  --unique-soft: rgba(185, 140, 255, 0.14);
   --danger: #e5484d;
 
   --radius-sm: 10px;
@@ -440,18 +444,18 @@ body {
 .comparison {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 36px;
 }
 
 .comparison__section {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .comparison__section-title {
   font-family: var(--font-head);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 600;
   margin: 0;
   padding-bottom: 8px;
@@ -469,9 +473,111 @@ body {
   background: var(--accent);
 }
 
-.cap {
-  color: var(--accent);
+/* -------------------------------------------------------------- Overview -- */
+.overview {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 20px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+}
+
+.overview__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    135deg,
+    var(--accent-soft),
+    rgba(201, 162, 39, 0.03)
+  );
+  border: 1px solid var(--accent);
+}
+
+.overview__eyebrow {
+  font-size: 0.68rem;
   font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.overview__deck {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 2px 0;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.overview__size {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.overview__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.statcard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.statcard__name {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statcard__pct {
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--info);
+  line-height: 1.1;
+}
+
+.statcard__detail {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* --------------------------------------------------------- Overlap bar --- */
+.overlap {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.overlap--sm {
+  height: 4px;
+  margin-bottom: 0;
+}
+
+.overlap__bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--info);
+  transition: width 300ms ease;
 }
 
 /* ------------------------------------------------------------ Card group -- */
@@ -480,45 +586,84 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
+  border-left: 3px solid var(--accent);
+}
+
+.group--info {
+  border-left-color: var(--info);
+}
+.group--info .overlap__bar {
+  background: var(--info);
+}
+.group--info .group__count {
+  color: var(--info);
+  background: var(--info-soft);
+  border-color: var(--info);
+}
+
+.group--unique {
+  border-left-color: var(--unique);
+}
+.group--unique .overlap__bar {
+  background: var(--unique);
+}
+.group--unique .group__count {
+  color: var(--unique);
+  background: var(--unique-soft);
+  border-color: var(--unique);
+}
+
+.group--gold .overlap__bar {
+  background: var(--accent);
 }
 
 .subgroup-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-.subgroup {
+.group--sub {
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 14px 16px;
 }
 
 .group__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .group__title {
   font-family: var(--font-head);
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
   margin: 0;
+  word-break: break-word;
+}
+
+.group__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .group__count {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 1.35rem;
+  font-family: var(--font-head);
+  font-weight: 700;
   color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 1px 10px;
-  min-width: 28px;
-  text-align: center;
+  line-height: 1;
+}
+
+.group__stat-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .group__empty {
@@ -583,24 +728,81 @@ body {
 }
 
 /* ------------------------------------------------------------ Responsive -- */
+@media (max-width: 820px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .app {
-    padding: 28px 16px 64px;
+    padding: 24px 14px 64px;
   }
 
   .app__title {
-    font-size: 1.7rem;
+    font-size: 1.6rem;
   }
 
   .field-row {
     flex-direction: column;
   }
 
-  .card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  .field-row .btn--primary {
+    justify-content: center;
+  }
+
+  /* Deck strip wraps into a grid instead of scrolling horizontally. */
+  .deck-strip__scroll {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    overflow-x: visible;
   }
 
   .deck-card {
-    flex-basis: 200px;
+    flex: initial;
+    padding: 12px;
+  }
+
+  .deck-card__name {
+    font-size: 0.98rem;
+  }
+
+  .overview {
+    padding: 16px;
+  }
+
+  .overview__deck {
+    font-size: 1.3rem;
+  }
+
+  .overview__stats {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .group {
+    padding: 14px 15px;
+  }
+
+  .group__title {
+    font-size: 0.98rem;
+  }
+
+  .group__count {
+    font-size: 1.2rem;
+  }
+
+  .comparison {
+    gap: 30px;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
 }

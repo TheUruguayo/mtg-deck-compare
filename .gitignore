@@ -3,3 +3,7 @@ dist
 .DS_Store
 *.local
 .vite
+
+# GitHub Actions workflow requires the "workflow" token scope to push;
+# deploy is done via Vercel instead. Keep the file locally, out of git.
+.github/workflows/
