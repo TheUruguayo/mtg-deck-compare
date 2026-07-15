@@ -1,0 +1,33 @@
+src/components/CardGroup.tsx
+  s_6443fed1d48a19::t_d8f60898859853 5-6,15-22,26-27,35-38,40,42-46,49-54,56-71
+src/styles.css
+  s_6443fed1d48a19::t_522502d1594792 447,453,458,476-506,508-550,552-580,589-617,623,626,633-634,636,641,644-652,656-658,660-666
+  s_6443fed1d48a19::t_e03ee991505b34 731-736,739,743,750-758,762-806
+  s_6443fed1d48a19::t_f15a5922533ee6 16-19
+src/components/ComparisonView.tsx
+  s_6443fed1d48a19::t_8ab1ca3e28bdb1 2,11-21,23-28,31-40,44-72,74-89,92,94-97,101-105,107,110,112,118,122-148
+.npmrc
+  s_6443fed1d48a19::t_bcded3de4ab3d4 1
+src/lib/moxfield.ts
+  s_6443fed1d48a19::t_6531bbbff52d88 107,109,113-122
+  s_6443fed1d48a19::t_db0080a8ebb2d1 29-32,35-44
+  s_6443fed1d48a19::t_c6611f1fd56da0 45
+.github/workflows/deploy.yml
+  s_6443fed1d48a19::t_88def5c21fbd76 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "165a186db58d6584a4ba0a54b34661f7e64ca545",
+  "prompts": {},
+  "sessions": {
+    "s_6443fed1d48a19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77a30494-467e-456f-a2c8-523bc18e29d7",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Ignacio Lanzani <72622016+TheUruguayo@users.noreply.github.com>"
+    }
+  }
+}
