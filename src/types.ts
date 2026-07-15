@@ -1,0 +1,75 @@
+// ============================================================================
+// SHARED CONTRACT — do not change signatures without updating all modules.
+// This file is authored by the integrator. Swarm agents READ it and conform.
+// ============================================================================
+
+/** A single card line within a deck (name + how many copies). */
+export interface DeckCard {
+  /** Canonical card name as it should be matched across decks. */
+  name: string;
+  /** Number of copies in the deck (>= 1). */
+  count: number;
+}
+
+/** A parsed deck, from either a Moxfield link or a pasted list. */
+export interface Deck {
+  /** Stable client-side id (uuid-ish). */
+  id: string;
+  /** Human name (deck title from Moxfield, or user-provided/generated). */
+  name: string;
+  /** Where the deck came from. */
+  source: "moxfield" | "manual";
+  /** Original Moxfield URL, if any. */
+  url?: string;
+  /** Mainboard cards. Sideboard/maybeboard are excluded by parsers. */
+  cards: DeckCard[];
+}
+
+/** Enriched card metadata fetched from Scryfall (for display). */
+export interface ScryfallCard {
+  /** Canonical Scryfall name (matches DeckCard.name after normalization). */
+  name: string;
+  /** Small/normal image URL for a card face, if available. */
+  imageUrl?: string;
+  /** Mana cost string, e.g. "{2}{U}{U}". */
+  manaCost?: string;
+  /** Type line, e.g. "Creature — Elf Druid". */
+  typeLine?: string;
+  /** Color identity letters, e.g. ["U","G"]. */
+  colorIdentity?: string[];
+  /** Scryfall page URL. */
+  scryfallUri?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Comparison engine output (src/lib/compare.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * Result of comparing N decks against a designated MAIN deck.
+ * All card lists are arrays of canonical card names (sorted alphabetically),
+ * NOT DeckCard, so the UI can look up metadata from the Scryfall map itself.
+ */
+export interface ComparisonResult {
+  /** Index (into the ordered decks array) of the main deck. */
+  mainIndex: number;
+
+  /**
+   * Cards present in EVERY deck (main included). This is the "common to all"
+   * group the user asked for.
+   */
+  commonToAll: string[];
+
+  /**
+   * For each deck by index, the intersection of that deck with the MAIN deck.
+   * The entry at `mainIndex` is the main deck's own card set (self-intersection)
+   * and callers typically skip it. Length === number of decks.
+   */
+  intersectionWithMain: string[][];
+
+  /**
+   * For each deck by index, the cards that are UNIQUE to that deck — present
+   * in it and in NO other deck. Length === number of decks.
+   */
+  uniquePerDeck: string[][];
+}

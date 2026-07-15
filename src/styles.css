@@ -1,0 +1,606 @@
+/* ==========================================================================
+   MTG Deck Compare — "Elegant Dark" theme
+   Refined, minimal, high-contrast dark UI. No external fonts/frameworks.
+   ========================================================================== */
+
+:root {
+  --bg: #0e0f13;
+  --bg-panel: #16181f;
+  --bg-elev: #1c1f28;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #ececf0;
+  --text-muted: #9a9ba3;
+  --accent: #c9a227;
+  --accent-soft: rgba(201, 162, 39, 0.15);
+  --danger: #e5484d;
+
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-lg: 14px;
+  --transition: 150ms ease;
+
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: Georgia, "Times New Roman", serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------- Layout -- */
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+
+.app__header {
+  margin-bottom: 32px;
+}
+
+.app__title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 2.1rem;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+.app__subtitle {
+  color: var(--text-muted);
+  margin: 8px 0 0;
+  font-size: 0.98rem;
+}
+
+.app__main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.app__footer {
+  margin-top: 56px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+/* --------------------------------------------------------- Add deck form -- */
+.add-form {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+
+.add-form__tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+  font-family: inherit;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab--active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.add-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-row {
+  display: flex;
+  gap: 10px;
+}
+
+.field-row .input {
+  flex: 1;
+}
+
+.field-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: -4px;
+}
+
+.add-form__fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.add-form__error {
+  color: var(--danger);
+  font-size: 0.88rem;
+  margin: 14px 0 0;
+}
+
+/* ------------------------------------------------------------- Controls -- */
+.input,
+.textarea {
+  width: 100%;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 11px 13px;
+  font-size: 0.94rem;
+  font-family: inherit;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.45;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 11px 18px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition),
+    opacity var(--transition);
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1600;
+  font-weight: 600;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #d9b23a;
+}
+
+/* --------------------------------------------------------------- Spinner -- */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: -2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------ Deck strip -- */
+.deck-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.deck-strip__scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+}
+
+.deck-strip__hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.deck-card {
+  position: relative;
+  flex: 0 0 220px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: grab;
+  transition: border-color var(--transition), transform var(--transition),
+    opacity var(--transition), box-shadow var(--transition);
+}
+
+.deck-card:active {
+  cursor: grabbing;
+}
+
+.deck-card--main {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.deck-card--dragging {
+  opacity: 0.5;
+  transform: scale(0.98);
+}
+
+.deck-card--over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.deck-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-height: 22px;
+}
+
+.deck-card__grip {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  letter-spacing: -1px;
+}
+
+.deck-card__remove {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 6px;
+  transition: color var(--transition), background var(--transition);
+}
+
+.deck-card__remove:hover {
+  color: var(--danger);
+  background: rgba(229, 72, 77, 0.12);
+}
+
+.deck-card__name {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-card__count {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* --------------------------------------------------------- Badges/chips -- */
+.badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.badge--main {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.chip {
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.chip--moxfield {
+  color: #7fbef0;
+  border-color: rgba(127, 190, 240, 0.35);
+}
+
+.chip--manual {
+  color: #b8b9c0;
+}
+
+.tag {
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 1px 7px;
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------- Banners -- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.banner--error {
+  background: rgba(229, 72, 77, 0.12);
+  border: 1px solid rgba(229, 72, 77, 0.4);
+  color: #f5a3a6;
+}
+
+.banner--info {
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------- Empty state -- */
+.empty-state {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.empty-state__card {
+  max-width: 520px;
+  text-align: center;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+}
+
+.empty-state__title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+}
+
+.empty-state__text {
+  color: var(--text-muted);
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+/* ---------------------------------------------------------- Comparison --- */
+.comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.comparison__section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.comparison__section-title {
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.comparison__section-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 42px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.cap {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ Card group -- */
+.group {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.subgroup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subgroup {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.group__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.group__title {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.group__count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 1px 10px;
+  min-width: 28px;
+  text-align: center;
+}
+
+.group__empty {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-style: italic;
+  margin: 4px 0 2px;
+}
+
+/* -------------------------------------------------------------- Card grid -- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.card-tile {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  aspect-ratio: 63 / 88;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  transition: transform var(--transition), border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.card-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.card-tile__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-tile__fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+}
+
+.card-tile__fallback-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.card-tile__fallback-type {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------ Responsive -- */
+@media (max-width: 640px) {
+  .app {
+    padding: 28px 16px 64px;
+  }
+
+  .app__title {
+    font-size: 1.7rem;
+  }
+
+  .field-row {
+    flex-direction: column;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .deck-card {
+    flex-basis: 200px;
+  }
+}
