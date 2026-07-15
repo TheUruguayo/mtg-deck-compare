@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ScryfallCard } from "../types";
 import { CardTile } from "./CardTile";
+import { CopyButton } from "./CopyButton";
 
 export type GroupAccent = "gold" | "info" | "unique";
 
@@ -46,11 +47,16 @@ export function CardGroup({
     >
       <header className="group__header">
         <h3 className="group__title">{title}</h3>
-        <div className="group__stat">
-          <span className="group__count">{n}</span>
-          {statLabel != null && (
-            <span className="group__stat-label">{statLabel}</span>
+        <div className="group__actions">
+          {cards.length > 0 && (
+            <CopyButton cards={cards} label={`Copiar ${cards.length} cartas`} />
           )}
+          <div className="group__stat">
+            <span className="group__count">{n}</span>
+            {statLabel != null && (
+              <span className="group__stat-label">{statLabel}</span>
+            )}
+          </div>
         </div>
       </header>
 

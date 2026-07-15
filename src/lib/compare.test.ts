@@ -146,6 +146,56 @@ describe("compareDecks — uniquePerDeck", () => {
 });
 
 // ---------------------------------------------------------------------------
+// sharedWithMain — union of main cards present in any other deck
+// ---------------------------------------------------------------------------
+
+describe("compareDecks — sharedWithMain", () => {
+  it("is the UNION of pairwise intersections, counting a card once", () => {
+    // Main (A) shares Sol Ring with both B and C, and Island with B only.
+    const a = makeDeck("A", ["Sol Ring", "Island", "Opt", "Ponder"]);
+    const b = makeDeck("B", ["Sol Ring", "Island", "Bolt"]);
+    const c = makeDeck("C", ["Sol Ring", "Swamp"]);
+    const r = compareDecks([a, b, c], 0);
+    // Sol Ring (in B and C) counted once; Island (in B). Opt/Ponder are only
+    // in main -> excluded.
+    expect(r.sharedWithMain).toEqual(["Island", "Sol Ring"]);
+  });
+
+  it("excludes cards that are only in the main deck", () => {
+    const a = makeDeck("A", ["Sol Ring", "Opt"]);
+    const b = makeDeck("B", ["Sol Ring"]);
+    const r = compareDecks([a, b], 0);
+    expect(r.sharedWithMain).toEqual(["Sol Ring"]);
+    expect(r.sharedWithMain).not.toContain("Opt");
+  });
+
+  it("equals the distinct union of intersectionWithMain (minus main self)", () => {
+    const a = makeDeck("A", ["Sol Ring", "Island", "Bolt", "Opt"]);
+    const b = makeDeck("B", ["Sol Ring", "Bolt"]);
+    const c = makeDeck("C", ["Island", "Bolt"]);
+    const r = compareDecks([a, b, c], 0);
+    const union = new Set<string>();
+    r.intersectionWithMain.forEach((list, i) => {
+      if (i !== r.mainIndex) list.forEach((n) => union.add(n));
+    });
+    expect(new Set(r.sharedWithMain)).toEqual(union);
+    // Bolt (B & C), Island (C), Sol Ring (B) — each once. Opt only in main.
+    expect(r.sharedWithMain).toEqual(["Bolt", "Island", "Sol Ring"]);
+  });
+
+  it("is empty with a single deck (no other deck to share with)", () => {
+    const a = makeDeck("A", ["Sol Ring", "Island"]);
+    const r = compareDecks([a], 0);
+    expect(r.sharedWithMain).toEqual([]);
+  });
+
+  it("is empty with zero decks", () => {
+    const r = compareDecks([], 0);
+    expect(r.sharedWithMain).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // normalizeName-based matching
 // ---------------------------------------------------------------------------
 

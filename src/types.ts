@@ -72,4 +72,12 @@ export interface ComparisonResult {
    * in it and in NO other deck. Length === number of decks.
    */
   uniquePerDeck: string[][];
+
+  /**
+   * The UNION of all main-deck cards that also appear in at least one OTHER
+   * deck. I.e. the distinct cards of the main deck the user "already has"
+   * spread across the other decks — NOT the sum of pairwise intersections
+   * (a card shared with several decks is counted once). Sorted alphabetically.
+   */
+  sharedWithMain: string[];
 }

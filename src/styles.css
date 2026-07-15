@@ -580,6 +580,81 @@ body {
   transition: width 300ms ease;
 }
 
+.overlap__bar--gold {
+  background: var(--accent);
+}
+
+/* --------------------------------------------------------- Coverage box -- */
+.coverage {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--accent-soft);
+}
+
+.coverage__figure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.coverage__num {
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.coverage__den {
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.coverage__label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 4px 0 8px;
+}
+
+/* ---------------------------------------------------------- Copy button -- */
+.group__actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.copy-btn {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--transition), border-color var(--transition),
+    background var(--transition);
+}
+
+.copy-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.copy-btn--done {
+  color: #6ede8a;
+  border-color: rgba(110, 222, 138, 0.5);
+  background: rgba(110, 222, 138, 0.1);
+}
+
+.copy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ------------------------------------------------------------ Card group -- */
 .group {
   background: var(--bg-panel);

@@ -93,6 +93,7 @@ export function compareDecks(decks: Deck[], mainIndex: number): ComparisonResult
       commonToAll: [],
       intersectionWithMain: [],
       uniquePerDeck: [],
+      sharedWithMain: [],
     };
   }
 
@@ -147,10 +148,20 @@ export function compareDecks(decks: Deck[], mainIndex: number): ComparisonResult
     return toSortedDisplayList(uniq, presences, safeMain);
   });
 
+  // --- sharedWithMain: main keys present in AT LEAST ONE other deck ---------
+  // A main card is "already covered" if some other deck also has it, i.e. its
+  // global deck count is >= 2 (main + at least one more). This is the UNION of
+  // the pairwise intersections, so a card shared with several decks counts once.
+  const sharedKeys = new Set<string>();
+  for (const key of mainKeys) {
+    if ((keyDeckCount.get(key) ?? 0) >= 2) sharedKeys.add(key);
+  }
+
   return {
     mainIndex: safeMain,
     commonToAll: toSortedDisplayList(commonKeys, presences, safeMain),
     intersectionWithMain,
     uniquePerDeck,
+    sharedWithMain: toSortedDisplayList(sharedKeys, presences, safeMain),
   };
 }

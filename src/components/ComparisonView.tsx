@@ -38,6 +38,10 @@ export function ComparisonView({ decks, result, meta }: ComparisonViewProps) {
     .filter(({ i }) => i !== main);
 
   const commonPct = pct(result.commonToAll.length, mainSize);
+  const shared = result.sharedWithMain;
+  const coveragePct = pct(shared.length, mainSize);
+  const missing = Math.max(0, mainSize - shared.length);
+  const hasOthers = secondaries.length > 0;
 
   return (
     <div className="comparison">
@@ -47,6 +51,23 @@ export function ComparisonView({ decks, result, meta }: ComparisonViewProps) {
           <span className="overview__eyebrow">Mazo principal</span>
           <h2 className="overview__deck">{mainDeck.name}</h2>
           <span className="overview__size">{mainSize} cartas únicas</span>
+          {hasOthers && (
+            <div className="coverage">
+              <div className="coverage__figure">
+                <span className="coverage__num">{shared.length}</span>
+                <span className="coverage__den">/ {mainSize}</span>
+              </div>
+              <span className="coverage__label">
+                ya las tenés repartidas en tus otros mazos ({coveragePct}%)
+              </span>
+              <div className="overlap overlap--sm">
+                <div
+                  className="overlap__bar overlap__bar--gold"
+                  style={{ width: `${coveragePct}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="overview__stats">
@@ -71,7 +92,30 @@ export function ComparisonView({ decks, result, meta }: ComparisonViewProps) {
         </div>
       </section>
 
-      {/* 2. Común a todos --------------------------------------------------- */}
+      {/* 2. Ya tenés para armar el principal (unión) ----------------------- */}
+      {hasOthers && (
+        <div className="comparison__section">
+          <h2 className="comparison__section-title">
+            Ya tenés para armar {mainDeck.name}
+          </h2>
+          <CardGroup
+            title="Cartas del principal presentes en algún otro mazo"
+            accent="gold"
+            cards={shared}
+            count={shared.length}
+            statLabel={
+              <>
+                {coveragePct}% del principal · faltan {missing}
+              </>
+            }
+            pct={coveragePct}
+            meta={meta}
+            emptyText="Ninguna carta del principal está en tus otros mazos todavía."
+          />
+        </div>
+      )}
+
+      {/* 3. Común a todos --------------------------------------------------- */}
       <div className="comparison__section">
         <h2 className="comparison__section-title">Común a todos los mazos</h2>
         <CardGroup
