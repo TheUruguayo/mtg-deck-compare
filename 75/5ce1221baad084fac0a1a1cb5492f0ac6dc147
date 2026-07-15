@@ -1,0 +1,35 @@
+src/components/CopyButton.tsx
+  s_6443fed1d48a19::t_dc07ef0ce0d0ea 1-52
+src/styles.css
+  s_6443fed1d48a19::t_c9c2474b16ce78 583-657
+src/types.ts
+  s_6443fed1d48a19::t_6fdf7fc80b9221 75-82
+src/lib/compare.test.ts
+  s_6443fed1d48a19::t_3c8c023c4df87e 148-197
+src/components/ComparisonView.tsx
+  s_6443fed1d48a19::t_29c9ae8db42105 95-118
+  s_6443fed1d48a19::t_eeb9a23e4083e4 41-44
+  s_6443fed1d48a19::t_27da586db2d0ef 54-70
+src/components/CardGroup.tsx
+  s_6443fed1d48a19::t_3cd51426c33def 4
+  s_6443fed1d48a19::t_5e39a82f212788 50-52,54-59
+src/lib/compare.ts
+  s_6443fed1d48a19::t_4a4866fa3a0d05 151-159,165
+  s_6443fed1d48a19::t_cd99acbc073dd4 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "755ce1221baad084fac0a1a1cb5492f0ac6dc147",
+  "prompts": {},
+  "sessions": {
+    "s_6443fed1d48a19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77a30494-467e-456f-a2c8-523bc18e29d7",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Ignacio Lanzani <72622016+TheUruguayo@users.noreply.github.com>"
+    }
+  }
+}
