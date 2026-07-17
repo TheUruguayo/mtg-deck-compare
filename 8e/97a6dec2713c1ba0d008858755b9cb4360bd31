@@ -1,0 +1,47 @@
+src/components/tabs/CompositionTab.tsx
+  s_6443fed1d48a19::t_d03cb6b8212963 293-329
+  s_6443fed1d48a19::t_c7e260c0a0e588 192-196
+  s_6443fed1d48a19::t_c272b411b02589 14
+  s_6443fed1d48a19::t_96559a0a9a8882 353-360
+  s_6443fed1d48a19::t_063298a7ac9b8d 90-100,103-151
+  s_6443fed1d48a19::t_67a81b31830fdb 228-245
+  s_6443fed1d48a19::t_3e21187277a8ae 166-171
+src/components/tabs/composition.css
+  s_6443fed1d48a19::t_5711e9beef67ad 80-103
+src/components/tabs/ProbabilityTab.tsx
+  s_6443fed1d48a19::t_1e34931d05dcb8 5-11,20,33-49,59-107,128,133-140,142,146-158,173-174,187-197,261,271,278,284-292,295-302,304-321,369,389-399,419-442,480-483,485-499,528-530,532-540,542,545,547,555,559-561,569-571,573-585,604-618,630-631,640-642,644-712
+src/App.tsx
+  s_6443fed1d48a19::t_df1b7ce5e7df38 126-129
+src/components/tabs/hands.css
+  s_6443fed1d48a19::t_a5f5344309df28 145-152
+src/components/tabs/probability.css
+  s_6443fed1d48a19::t_d92e692f1346c8 349-480
+src/components/tabs/HandsTab.tsx
+  s_6443fed1d48a19::t_3634720a41ba67 93-128
+  s_6443fed1d48a19::t_ca38a4d0c0fbd3 12
+  s_6443fed1d48a19::t_902bbba016bef4 214-221
+  s_6443fed1d48a19::t_b13c0f5f23a24b 224-239
+src/lib/deck.ts
+  s_6443fed1d48a19::t_fb8757ae01ed1b 66-95
+src/components/ComparisonView.tsx
+  s_6443fed1d48a19::t_da45a8854a102a 4
+  s_6443fed1d48a19::t_d87d83a213507f 49-84
+src/components/InfoPanel.tsx
+  s_6443fed1d48a19::t_5810b10b521a41 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.6",
+  "base_commit_sha": "8e97a6dec2713c1ba0d008858755b9cb4360bd31",
+  "prompts": {},
+  "sessions": {
+    "s_6443fed1d48a19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77a30494-467e-456f-a2c8-523bc18e29d7",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Ignacio Lanzani <72622016+TheUruguayo@users.noreply.github.com>"
+    }
+  }
+}
