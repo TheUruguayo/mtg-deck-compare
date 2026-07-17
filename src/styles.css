@@ -972,3 +972,95 @@ body {
 .file-drop input[type="file"] {
   display: none;
 }
+
+/* --------------------------------------------------------------- InfoPanel */
+.tab-intro {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  margin: 0;
+  max-width: 70ch;
+}
+
+.tab-intro strong {
+  color: var(--text);
+}
+
+.infopanel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+}
+
+.infopanel__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 11px 14px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.infopanel__icon {
+  color: var(--info);
+  font-size: 1rem;
+}
+
+.infopanel__chevron {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.infopanel__body {
+  padding: 0 16px 14px 38px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.infopanel__body p {
+  margin: 0 0 8px;
+}
+
+.infopanel__body ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.infopanel__body li {
+  margin: 2px 0;
+}
+
+.infopanel__body strong {
+  color: var(--text);
+}
+
+.infopanel__body code {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+}
+
+/* A dynamic "what you're seeing" summary line the tabs render with live values. */
+.readout {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--info);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.readout strong {
+  color: var(--info);
+}

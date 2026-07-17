@@ -77,6 +77,30 @@
   background: var(--info);
 }
 
+/* ---- Per-section help line ---------------------------------------------- */
+.comp-help {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 70ch;
+}
+.comp-help strong {
+  color: var(--text);
+}
+.comp-help code {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+}
+
+/* Give the InfoPanels inside sections a touch of breathing room. */
+.comp-section .infopanel {
+  margin-bottom: 4px;
+}
+
 /* ---- Mana curve --------------------------------------------------------- */
 .curve {
   display: flex;

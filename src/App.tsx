@@ -123,6 +123,10 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      // If this run is cancelled before it resolved (e.g. React StrictMode's
+      // double-invoke on mount, or a fast decks change), roll back the keys we
+      // optimistically marked so the next run actually re-fetches them.
+      for (const key of missing) fetchedKeys.current.delete(key);
     };
   }, [decks]);
 

@@ -1,6 +1,7 @@
 import type { ComparisonResult, Deck, ScryfallCard } from "../types";
 import { normalizeName } from "../lib/normalize";
 import { CardGroup } from "./CardGroup";
+import { InfoPanel } from "./InfoPanel";
 
 interface ComparisonViewProps {
   decks: Deck[];
@@ -45,6 +46,42 @@ export function ComparisonView({ decks, result, meta }: ComparisonViewProps) {
 
   return (
     <div className="comparison">
+      <p className="tab-intro">
+        Compará tus mazos contra el <strong>mazo principal</strong> para ver qué
+        cartas comparten y cuáles son exclusivas. Arrastrá un mazo al frente (en
+        la tira de arriba) para volverlo el principal.
+      </p>
+      <InfoPanel>
+        <p>
+          El <strong>mazo principal</strong> es el primero de la tira de arriba.
+          Todo se mide contra él:
+        </p>
+        <ul>
+          <li>
+            <strong>Ya tenés para armarlo</strong>: cartas del principal que
+            aparecen en al menos uno de tus otros mazos (las que "ya tenés"
+            repartidas). Es la <em>unión</em>, así que una carta que está en
+            varios mazos cuenta una sola vez.
+          </li>
+          <li>
+            <strong>Común a todos los mazos</strong>: cartas que están en{" "}
+            <em>todos</em> los mazos a la vez.
+          </li>
+          <li>
+            <strong>Comparación con el principal</strong>: por cada otro mazo,
+            cuántas cartas comparte con el principal (y qué % representa).
+          </li>
+          <li>
+            <strong>Cartas únicas por mazo</strong>: las que solo tiene ese mazo
+            y ningún otro.
+          </li>
+        </ul>
+        <p>
+          El botón <strong>Copiar</strong> de cada panel exporta esa lista como{" "}
+          <code>1 Carta</code> por línea, lista para importar.
+        </p>
+      </InfoPanel>
+
       {/* 1. Overview -------------------------------------------------------- */}
       <section className="overview">
         <div className="overview__main">

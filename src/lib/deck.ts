@@ -63,3 +63,33 @@ export function isLand(card: ScryfallCard | undefined): boolean {
 export function mainboard(deck: Deck): DeckCard[] {
   return deck.cards;
 }
+
+/** Broad card categories for filtering pickers. */
+export type PrimaryType =
+  | "Creature"
+  | "Instant"
+  | "Sorcery"
+  | "Artifact"
+  | "Enchantment"
+  | "Planeswalker"
+  | "Battle"
+  | "Land"
+  | "Other";
+
+/**
+ * Primary type of a card from its type line. Order matters: a "Legendary
+ * Artifact Creature" counts as Creature, an "Artifact Land" as Land, etc.
+ */
+export function primaryType(card: ScryfallCard | undefined): PrimaryType {
+  const t = card?.typeLine ?? "";
+  if (/\bland\b/i.test(t)) return "Land";
+  if (/\bcreature\b/i.test(t)) return "Creature";
+  if (/\bplaneswalker\b/i.test(t)) return "Planeswalker";
+  if (/\bbattle\b/i.test(t)) return "Battle";
+  if (/\binstant\b/i.test(t)) return "Instant";
+  if (/\bsorcery\b/i.test(t)) return "Sorcery";
+  if (/\bartifact\b/i.test(t)) return "Artifact";
+  if (/\benchantment\b/i.test(t)) return "Enchantment";
+  return "Other";
+}
+

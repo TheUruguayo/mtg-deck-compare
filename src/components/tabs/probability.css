@@ -346,3 +346,135 @@
     width: 72px;
   }
 }
+
+/* ===========================================================================
+ * Additions: per-mode intro line, type-filter chips, picker thumbnails,
+ * both-columns turn table + legend. Appended (does not touch rules above).
+ * ======================================================================== */
+
+/* --- per-mode one-line purpose --- */
+
+.prob-intro-line {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+.prob-intro-line strong {
+  color: var(--text);
+}
+
+/* --- type filter chips --- */
+
+.prob-picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prob-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.prob-chip:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.prob-chip.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* --- picker rows: larger touch target + thumbnail --- */
+
+.prob-picker__item {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+}
+
+.prob-picker__thumb {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 42px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 4px;
+  background: var(--bg-panel);
+}
+.prob-picker__thumb--empty {
+  display: inline-block;
+  border: 1px solid var(--border);
+}
+
+.prob-picker__list {
+  max-height: 300px;
+}
+
+/* --- readout box (dynamic plain-language summary) --- */
+
+.readout {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--info);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.readout strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.readout--prompt {
+  color: var(--text-muted);
+  border-left-color: var(--accent);
+  font-style: italic;
+}
+
+/* --- turn table wrapper + legend --- */
+
+.prob-table-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-x: auto;
+}
+.prob-table-wrap .prob-table {
+  min-width: 420px;
+}
+
+.prob-legend {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.prob-legend strong {
+  color: var(--text);
+}
+
+@media (max-width: 420px) {
+  .prob-chip {
+    font-size: 0.75rem;
+    padding: 5px 9px;
+  }
+  .prob-picker__thumb {
+    width: 26px;
+    height: 36px;
+  }
+  .readout {
+    font-size: 0.9rem;
+  }
+}

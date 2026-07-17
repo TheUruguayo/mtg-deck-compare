@@ -9,6 +9,7 @@ import {
   type SimSummary,
 } from "../../lib/simulate";
 import type { LibraryCard } from "../../lib/deck";
+import { InfoPanel } from "../InfoPanel";
 import "./hands.css";
 
 interface Props {
@@ -89,6 +90,42 @@ export function HandsTab({ deck, meta }: Props) {
 
   return (
     <div className="hands">
+      <p className="tab-intro">
+        Simulá tus manos de apertura para ver qué tan seguido abrís jugable.
+      </p>
+
+      <InfoPanel title="¿Cómo leer esto?">
+        <p>
+          Tu <strong>mano de apertura</strong> son las 7 cartas con las que
+          arrancás la partida (se roban del mazo barajado).
+        </p>
+        <p>
+          <strong>Mulligan (regla de Londres):</strong> si la mano no te sirve,
+          la devolvés al mazo, robás 7 cartas nuevas y después ponés{" "}
+          <strong>N cartas abajo</strong> del mazo (N = cuántas veces hiciste
+          mulligan: 1 mulligan = bajás 1 carta, 2 = bajás 2, etc.). Sirve para
+          no arrancar con una mano intomable.
+        </p>
+        <p>
+          <strong>On the play / on the draw:</strong> «on the play» = empezás
+          vos y <em>no</em> robás en tu primer turno. «On the draw» = empezás
+          segundo y sí robás en tu turno 1, así que ves una carta más.
+        </p>
+        <p>
+          <strong>Mano «jugable» (2–5 tierras):</strong> es una heurística
+          simple. Con muy pocas tierras (0–1) probablemente no puedas jugar tus
+          cartas, y con demasiadas (6–7) te sobran; en ambos extremos suele
+          convenir hacer mulligan. Entre 2 y 5 tierras la mano es «keepable»
+          (te la podés quedar).
+        </p>
+        <p>
+          El <strong>histograma</strong> muestra con qué frecuencia abrís con
+          0, 1, 2… tierras (la banda dorada 2–5 es la jugable).{" "}
+          <strong>«Tierras esperadas por turno»</strong> indica cuántas tierras
+          vas acumulando en promedio si robás ~1 carta por turno.
+        </p>
+      </InfoPanel>
+
       {/* Controls */}
       <div className="group hands__controls">
         <div className="hands__control-row">
@@ -174,7 +211,31 @@ export function HandsTab({ deck, meta }: Props) {
             <CardTile key={`${c.key}-${i}`} name={c.name} meta={meta} />
           ))}
         </div>
+
+        <p className="hands__help">
+          Los chips resumen la mano: «# tierras» es cuántas de las 7 cartas son
+          tierras, y «CMC prom.» es el costo de maná promedio de la mano
+          (cuánto maná cuestan las cartas, en promedio). Tocá «Mulligan» para
+          devolverla y robar otras 7: por cada mulligan tendrás que dejar 1
+          carta abajo del mazo.
+        </p>
       </div>
+
+      {/* Dynamic readout / hint for the simulation */}
+      {sim ? (
+        <p className="readout">
+          En <strong>{sim.trials.toLocaleString()}</strong> manos simuladas
+          abrís con <strong>{sim.avgLands.toFixed(2)}</strong> tierras en
+          promedio; el <strong>{sim.keepablePct.toFixed(1)}%</strong> son
+          jugables (2–5 tierras). Chance de abrir con ≥2 tierras:{" "}
+          <strong>{(sim.atLeastLands[2] * 100).toFixed(1)}%</strong>; con ≥3:{" "}
+          <strong>{(sim.atLeastLands[3] * 100).toFixed(1)}%</strong>.
+        </p>
+      ) : (
+        <p className="readout">
+          Tocá «Simular» para ver las estadísticas de miles de manos.
+        </p>
+      )}
 
       {/* Aggregate */}
       {sim && (

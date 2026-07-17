@@ -11,6 +11,7 @@ import {
   type ColorLetter,
 } from "../../lib/manacurve";
 import { summarizeTags, type Tag } from "../../lib/tags";
+import { InfoPanel } from "../InfoPanel";
 import "./composition.css";
 
 interface Props {
@@ -86,8 +87,68 @@ export function CompositionTab({ deck, meta }: Props) {
     ...pips.flatMap((p) => [p.pips, p.sources]),
   );
 
+  // Live values for the dynamic readout. All derived from the same engines the
+  // visuals use, so they degrade gracefully while metadata is still loading
+  // (lands/nonlands/tags stay 0 until cards are known, total is always exact).
+  const knownCards = s.lands + s.nonlands;
+  const landPct = knownCards > 0 ? Math.round((s.lands / knownCards) * 100) : 0;
+  const rampCount = tagSummary.byTag.ramp.count;
+  const drawCount = tagSummary.byTag.draw.count;
+  const removalCount = tagSummary.byTag.removal.count;
+  const totalDraw = tagSummary.totalDraw;
+  const metaReady = knownCards > 0;
+
   return (
     <div className="comp">
+      <p className="tab-intro">
+        De qué está hecho tu mazo: curva de maná, colores, categorías y legalidad.
+      </p>
+
+      <InfoPanel title="¿Cómo leer esto?">
+        <p>
+          Esta pestaña te muestra la <strong>anatomía</strong> del mazo para que
+          veas de un vistazo si está bien armado, sin tener que revisar carta por
+          carta. Cada sección responde una pregunta:
+        </p>
+        <ul>
+          <li>
+            <strong>Curva de maná</strong>: ¿es rápido o lento? Cuánto cuesta, en
+            promedio, jugar tus cartas.
+          </li>
+          <li>
+            <strong>Tipos</strong>: ¿de qué está hecho? Qué proporción son
+            criaturas, hechizos, tierras, etc.
+          </li>
+          <li>
+            <strong>Balance de color</strong>: ¿vas a poder pagar tus cartas? Si
+            tenés suficientes fuentes de cada color.
+          </li>
+          <li>
+            <strong>Categorías</strong>: ¿qué sabe hacer? Cuántas cartas aceleran,
+            roban, buscan, remueven, etc.
+          </li>
+          <li>
+            <strong>Validación Commander</strong>: ¿es legal? Si respeta las reglas
+            del formato Commander (solo aparece si cargaste un comandante).
+          </li>
+        </ul>
+      </InfoPanel>
+
+      {metaReady ? (
+        <p className="readout">
+          Este mazo tiene <strong>{s.totalCards}</strong> cartas: {s.lands} tierras
+          ({landPct}%) y {s.nonlands} hechizos, con un maná promedio de{" "}
+          <strong>{s.avgCmc.toFixed(1)}</strong>. Detectamos {rampCount} cartas de
+          aceleración, {drawCount} de robo (que roban ~{totalDraw} cartas) y{" "}
+          {removalCount} de remoción.
+        </p>
+      ) : (
+        <p className="readout">
+          Este mazo tiene <strong>{s.totalCards}</strong> cartas. Estamos cargando
+          los datos de cada carta para calcular curva, colores y categorías…
+        </p>
+      )}
+
       {/* Stat header row */}
       <div className="comp-stats">
         <StatCard label="Cartas" value={String(s.totalCards)} />
@@ -102,6 +163,12 @@ export function CompositionTab({ deck, meta }: Props) {
         <div className="group__header">
           <h3 className="group__title">Curva de maná</h3>
         </div>
+        <p className="comp-help">
+          El <strong>maná</strong> es lo que pagás para jugar una carta; su costo
+          total se llama <strong>mana value</strong> (columnas de 0 a 7+). Una
+          curva concentrada a la izquierda = mazo más rápido y barato. Las tierras
+          no se cuentan acá.
+        </p>
         <div className="curve">
           {curve.map((b) => (
             <div className="curve__col" key={b.cmc}>
@@ -122,6 +189,11 @@ export function CompositionTab({ deck, meta }: Props) {
         <div className="group__header">
           <h3 className="group__title">Tipos</h3>
         </div>
+        <p className="comp-help">
+          Qué proporción del mazo es cada tipo de carta (criaturas, tierras,
+          instantáneos, etc.). Te ayuda a ver, por ejemplo, si tenés suficientes
+          criaturas o demasiadas tierras.
+        </p>
         <ul className="types">
           {types.map((t) => {
             const pct = typeTotal > 0 ? (t.count / typeTotal) * 100 : 0;
@@ -153,6 +225,24 @@ export function CompositionTab({ deck, meta }: Props) {
             </span>
           </span>
         </div>
+        <InfoPanel title="¿Qué son pips y fuentes?">
+          <p>
+            Un <strong>pip</strong> es cada símbolo de color en el costo de una
+            carta. Por ejemplo, un costo de <code>{"{U}{U}"}</code> son 2 pips
+            azules: necesitás dos manás azules para jugarla.
+          </p>
+          <p>
+            Una <strong>fuente</strong> es una carta que <em>produce</em> ese
+            color (tierras, o artefactos/criaturas que dan maná, las famosas
+            "rocas" y "dorks").
+          </p>
+          <p>
+            La idea: para cada color, las fuentes deberían acompañar a los pips. Si
+            tenés muchos pips de un color pero pocas fuentes, te vas a{" "}
+            <strong>trabar de maná</strong> (no vas a poder pagar tus cartas). Te
+            marcamos con ⚠ los colores flojos de fuentes.
+          </p>
+        </InfoPanel>
         <div className="pips">
           {pips.map((p) => {
             const under = p.pips > 0 && p.sources < p.pips / 3;
@@ -200,6 +290,43 @@ export function CompositionTab({ deck, meta }: Props) {
             <span className="comp-note">roba ~{tagSummary.totalDraw} cartas en total</span>
           )}
         </div>
+        <InfoPanel title="¿Qué significan estas categorías?">
+          <p>
+            Se detectan <strong>automáticamente</strong> leyendo el texto de cada
+            carta (datos de Scryfall), así que puede colarse algún falso positivo o
+            faltar alguna. Tomalo como una guía, no como algo exacto.
+          </p>
+          <ul>
+            <li>
+              <strong>Aceleración (ramp)</strong>: acelera tu maná para jugar cosas
+              caras antes de tiempo.
+            </li>
+            <li>
+              <strong>Robo</strong>: te hace robar cartas extra (más opciones en la
+              mano).
+            </li>
+            <li>
+              <strong>Tutores</strong>: buscan una carta específica en tu mazo.
+            </li>
+            <li>
+              <strong>Remoción</strong>: destruye o exilia un objetivo puntual.
+            </li>
+            <li>
+              <strong>Barridas (board wipe)</strong>: limpian el tablero de golpe
+              (efecto masivo).
+            </li>
+            <li>
+              <strong>Contrahechizos</strong>: cancelan un hechizo del rival.
+            </li>
+            <li>
+              <strong>Recursión</strong>: recuperan cartas desde tu cementerio.
+            </li>
+          </ul>
+          <p>
+            <strong>"roba ~N cartas en total"</strong> es la suma estimada de cartas
+            que roban todas tus cartas de robo juntas.
+          </p>
+        </InfoPanel>
         <div className="tags">
           {TAG_ORDER.filter((t) => tagSummary.byTag[t].count > 0).map((tag) => (
             <TagBlock
@@ -223,6 +350,14 @@ export function CompositionTab({ deck, meta }: Props) {
           <div className="group__header">
             <h3 className="group__title">Validación Commander</h3>
           </div>
+          <p className="comp-help">
+            En Commander el mazo debe cumplir dos reglas:{" "}
+            <strong>singleton</strong> (una sola copia de cada carta, salvo las
+            tierras básicas, que pueden repetirse) e{" "}
+            <strong>identidad de color</strong> (todas las cartas tienen que estar
+            dentro de los colores de tu comandante). Acá te avisamos si algo se
+            sale de esas reglas.
+          </p>
           {singletonBreaks.length === 0 && ciViolations.length === 0 ? (
             <p className="comp-ok">✓ Mazo legal (singleton + identidad de color)</p>
           ) : (
