@@ -275,6 +275,188 @@
   border-top: 1px solid var(--border);
 }
 
+/* --- Color swatch (reusable) ---------------------------------------------- */
+.hands__swatch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.hands__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  flex: 0 0 auto;
+}
+
+/* --- Sección 1: tabla de color por turno ---------------------------------- */
+.hands__colortable {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-top: 6px;
+}
+.hands__colortable-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 1.2fr) repeat(11, minmax(38px, 1fr));
+}
+.hands__colortable-row span {
+  padding: 7px 6px;
+  text-align: center;
+  font-size: 0.8rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hands__colortable-row span:last-child {
+  border-right: none;
+}
+.hands__colortable-row--head {
+  background: var(--bg-elev);
+}
+.hands__colortable-row--head span {
+  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.hands__colortable-row:not(.hands__colortable-row--head) span {
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+.hands__colortable-name {
+  justify-content: flex-start !important;
+  font-family: var(--font-head);
+  font-size: 0.82rem;
+}
+.hands__colortable-cell.is-safe {
+  font-weight: 700;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hands__color-notes {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.hands__color-notes strong {
+  color: var(--text);
+}
+
+/* --- Sección 2: what-if --------------------------------------------------- */
+.hands__select--sm {
+  flex: 0 0 auto;
+  max-width: 160px;
+}
+.hands__trials--slider input[type="range"] {
+  width: 130px;
+  accent-color: var(--accent);
+}
+
+/* ANTES → DESPUÉS métricas */
+.hands__ba {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+.hands__ba-metric {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.hands__ba-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.hands__ba-values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-head);
+  font-weight: 700;
+}
+.hands__ba-before {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+.hands__ba-arrow {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.hands__ba-after {
+  color: var(--accent);
+  font-size: 1.35rem;
+}
+
+.hands__wi-curve {
+  margin-top: 18px;
+}
+
+/* Curva de maná antes/después */
+.hands__curve {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 150px;
+  padding: 4px 4px 0;
+}
+.hands__curve-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.hands__curve-track {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+.hands__curve-bar {
+  flex: 1 1 0;
+  max-width: 20px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.25s ease;
+}
+.hands__curve-bar--before {
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+.hands__curve-bar--after {
+  background: var(--accent);
+}
+.hands__legend {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.hands__legend--before {
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+.hands__legend--after {
+  background: var(--accent);
+}
+
 /* --- Responsive (375px) ---------------------------------------------------- */
 @media (max-width: 560px) {
   .hands__stats {
@@ -295,5 +477,25 @@
   }
   .hands__select {
     flex-basis: 100%;
+  }
+  .hands__ba {
+    grid-template-columns: 1fr;
+  }
+  .hands__colortable-row {
+    grid-template-columns: minmax(70px, 1fr) repeat(11, minmax(30px, 1fr));
+  }
+  .hands__colortable-row span {
+    font-size: 0.72rem;
+    padding: 6px 3px;
+  }
+  .hands__curve {
+    gap: 4px;
+    height: 130px;
+  }
+  .hands__curve-bar {
+    max-width: 14px;
+  }
+  .hands__trials--slider input[type="range"] {
+    width: 100px;
   }
 }

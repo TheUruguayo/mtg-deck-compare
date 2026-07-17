@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Report tab — quick rule-based verdicts + an exportable AI prompt.
+   Reuses the global "Elegant Dark" tokens defined in styles.css.
+   ========================================================================== */
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---- Shared helper text ------------------------------------------------- */
+.report-help,
+.report-disclaimer,
+.report-note {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 70ch;
+}
+.report-disclaimer {
+  margin: 0 0 12px;
+  font-style: italic;
+}
+.report-help {
+  margin: 0 0 12px;
+}
+.report-note {
+  margin: 10px 0 0;
+}
+.report-empty {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+/* ---- Verdicts ----------------------------------------------------------- */
+.report-verdicts {
+  border-left-color: var(--accent);
+}
+.verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.verdict__icon {
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.verdict__text {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.verdict__detail {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.verdict--ok {
+  border-left: 3px solid #6ede8a;
+}
+.verdict--ok .verdict__icon {
+  color: #6ede8a;
+}
+.verdict--warn {
+  border-left: 3px solid var(--danger);
+  background: rgba(229, 72, 77, 0.08);
+}
+.verdict--warn .verdict__icon {
+  color: var(--danger);
+}
+.verdict--neutral {
+  border-left: 3px solid var(--info);
+}
+.verdict--neutral .verdict__icon {
+  color: var(--info);
+}
+
+/* ---- Export prompt ------------------------------------------------------ */
+.report-export {
+  border-left-color: var(--info);
+}
+.report-textarea {
+  width: 100%;
+  min-height: 320px;
+  resize: vertical;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+/* ---- Responsive (375px) ------------------------------------------------- */
+@media (max-width: 560px) {
+  .verdicts {
+    grid-template-columns: 1fr;
+  }
+  .report-textarea {
+    min-height: 260px;
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

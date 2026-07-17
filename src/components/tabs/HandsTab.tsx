@@ -8,6 +8,14 @@ import {
   probCardInOpening,
   type SimSummary,
 } from "../../lib/simulate";
+import {
+  commanderColors,
+  colorAvailability,
+  applyLandWhatIf,
+  COLORS,
+  type Color,
+} from "../../lib/mana";
+import { manaCurve } from "../../lib/manacurve";
 import type { LibraryCard } from "../../lib/deck";
 import { InfoPanel } from "../InfoPanel";
 import "./hands.css";
@@ -18,6 +26,45 @@ interface Props {
 }
 
 const HAND_SIZE = 7;
+
+/** Colores del comandante en castellano (rioplatense) + swatch WUBRG. */
+const COLOR_NAME: Record<Color, string> = {
+  W: "blanco",
+  U: "azul",
+  B: "negro",
+  R: "rojo",
+  G: "verde",
+};
+const COLOR_HEX: Record<Color, string> = {
+  W: "#f5f0d8",
+  U: "#4a90d9",
+  B: "#6b6b7a",
+  R: "#d9534f",
+  G: "#4ca26a",
+};
+
+/** Turno máximo que graficamos en la sección de color. */
+const MAX_TURN = 10;
+/** Trials livianos para el what-if (rápido y suficientemente estable). */
+const WHATIF_TRIALS = 1500;
+
+/** Pequeño swatch de color WUBRG con su etiqueta. */
+function ColorSwatch({ color }: { color: Color }) {
+  return (
+    <span className="hands__swatch-wrap">
+      <span
+        className="hands__swatch"
+        style={{ background: COLOR_HEX[color] }}
+        aria-hidden
+      />
+      {COLOR_NAME[color]}
+    </span>
+  );
+}
+
+function pct(p: number): string {
+  return `${(p * 100).toFixed(0)}%`;
+}
 
 /**
  * HANDS tab: draw a single opening hand (with London mulligan), inspect it,
@@ -87,6 +134,112 @@ export function HandsTab({ deck, meta }: Props) {
   const maxProb = sim
     ? Math.max(...sim.landDistribution, 0.0001)
     : 0.0001;
+
+  // ---- SECCIÓN 1: Probabilidad de color por turno ------------------------
+  const cmdColors = useMemo(() => commanderColors(deck, meta), [deck, meta]);
+
+  const colorCurve = useMemo(
+    () =>
+      cmdColors.length === 0
+        ? []
+        : colorAvailability(deck, meta, {
+            maxTurn: MAX_TURN,
+            onThePlay,
+            colors: cmdColors,
+          }),
+    [deck, meta, onThePlay, cmdColors],
+  );
+
+  // Primer turno en que cada color cruza ~90% (o null si nunca lo hace).
+  const firstNinety = useMemo(() => {
+    const out: Partial<Record<Color, number>> = {};
+    for (const color of cmdColors) {
+      const hit = colorCurve.find((pt) => (pt.probByColor[color] ?? 0) >= 0.9);
+      if (hit) out[color] = hit.turn;
+    }
+    return out;
+  }, [colorCurve, cmdColors]);
+
+  // Fila del turno 3 para el readout (o el último si el mazo es cortísimo).
+  const turn3 =
+    colorCurve.find((pt) => pt.turn === 3) ??
+    colorCurve[colorCurve.length - 1];
+
+  // ---- SECCIÓN 2: What-if afinar tierras ---------------------------------
+  const whatIfPalette = cmdColors.length > 0 ? cmdColors : COLORS;
+  const [wiColor, setWiColor] = useState<Color>(whatIfPalette[0] ?? "W");
+  const [wiN, setWiN] = useState(3);
+
+  // Si cambia el comandante y el color elegido ya no está en la paleta, caemos
+  // al primero disponible (sin efectos: derivamos el color efectivo).
+  const effColor: Color = whatIfPalette.includes(wiColor)
+    ? wiColor
+    : whatIfPalette[0] ?? "W";
+
+  const whatIfDeck = useMemo(
+    () => applyLandWhatIf(deck, meta, effColor, wiN),
+    [deck, meta, effColor, wiN],
+  );
+
+  // ANTES vs DESPUÉS: sims livianas + curvas de color para el color elegido.
+  const wiBefore = useMemo(
+    () =>
+      simulateMany(deck, meta, {
+        trials: WHATIF_TRIALS,
+        handSize: HAND_SIZE,
+        maxTurn: MAX_TURN,
+        onThePlay,
+      }),
+    [deck, meta, onThePlay],
+  );
+  const wiAfter = useMemo(
+    () =>
+      wiN === 0
+        ? wiBefore
+        : simulateMany(whatIfDeck, meta, {
+            trials: WHATIF_TRIALS,
+            handSize: HAND_SIZE,
+            maxTurn: MAX_TURN,
+            onThePlay,
+          }),
+    [whatIfDeck, meta, onThePlay, wiN, wiBefore],
+  );
+
+  const wiColorBefore = useMemo(
+    () =>
+      colorAvailability(deck, meta, {
+        maxTurn: MAX_TURN,
+        onThePlay,
+        colors: [effColor],
+      }),
+    [deck, meta, onThePlay, effColor],
+  );
+  const wiColorAfter = useMemo(
+    () =>
+      wiN === 0
+        ? wiColorBefore
+        : colorAvailability(whatIfDeck, meta, {
+            maxTurn: MAX_TURN,
+            onThePlay,
+            colors: [effColor],
+          }),
+    [whatIfDeck, meta, onThePlay, effColor, wiN, wiColorBefore],
+  );
+
+  const p3Before = wiColorBefore.find((pt) => pt.turn === 3)?.probByColor[effColor] ?? 0;
+  const p3After = wiColorAfter.find((pt) => pt.turn === 3)?.probByColor[effColor] ?? 0;
+
+  // Delta de curva de maná (nonlands por CMC) antes/después del swap.
+  const curveBefore = useMemo(() => manaCurve(deck, meta), [deck, meta]);
+  const curveAfter = useMemo(
+    () => (wiN === 0 ? curveBefore : manaCurve(whatIfDeck, meta)),
+    [whatIfDeck, meta, wiN, curveBefore],
+  );
+  const curveMax = Math.max(
+    1,
+    ...curveBefore.map((b) => b.count),
+    ...curveAfter.map((b) => b.count),
+  );
 
   return (
     <div className="hands">
@@ -353,6 +506,334 @@ export function HandsTab({ deck, meta }: Props) {
             </span>
           )}
         </div>
+      </div>
+
+      {/* ================= SECCIÓN 1: Probabilidad de color por turno ======= */}
+      <div className="group group--info">
+        <div className="group__header">
+          <h3 className="group__title">Probabilidad de color por turno</h3>
+        </div>
+
+        <InfoPanel title="¿Qué es una «fuente» de color?">
+          <p>
+            Una <strong>fuente</strong> es una tierra que produce ese color de
+            maná (por ejemplo, una Isla es fuente de <ColorSwatch color="U" />
+            ). Los <strong>fetch y tutores de tierra</strong> (Evolving Wilds y
+            similares) cuentan como una fuente flexible: pueden buscar la tierra
+            del color que necesites.
+          </p>
+          <p>
+            Importa muchísimo: si no tenés una fuente del color, no podés lanzar
+            tus cartas de ese color. Quedarte sin un color se llama{" "}
+            <strong>«color screw»</strong> y suele costar la partida. Este
+            gráfico te dice qué chance tenés de tener <em>al menos una</em>{" "}
+            fuente de cada color de tu comandante en cada turno.
+          </p>
+        </InfoPanel>
+
+        {cmdColors.length === 0 ? (
+          <p className="hands__help">
+            Este mazo no tiene comandante (o no pudimos leer su identidad de
+            color), así que no hay colores que analizar. Cargá un mazo de
+            Commander con comandante para ver esta sección.
+          </p>
+        ) : (
+          <>
+            {turn3 && (
+              <p className="readout">
+                Para el turno 3{" "}
+                {cmdColors.map((color, i) => (
+                  <span key={color}>
+                    {i > 0 && (i === cmdColors.length - 1 ? " y " : ", ")}
+                    tenés{" "}
+                    <strong>{pct(turn3.probByColor[color] ?? 0)}</strong> de
+                    tener una fuente de <ColorSwatch color={color} />
+                  </span>
+                ))}
+                .
+              </p>
+            )}
+
+            <div className="hands__colortable" role="table">
+              <div
+                className="hands__colortable-row hands__colortable-row--head"
+                role="row"
+              >
+                <span role="columnheader">Color</span>
+                {colorCurve.map((pt) => (
+                  <span key={pt.turn} role="columnheader">
+                    T{pt.turn}
+                  </span>
+                ))}
+              </div>
+              {cmdColors.map((color) => (
+                <div className="hands__colortable-row" role="row" key={color}>
+                  <span role="rowheader" className="hands__colortable-name">
+                    <ColorSwatch color={color} />
+                  </span>
+                  {colorCurve.map((pt) => {
+                    const p = pt.probByColor[color] ?? 0;
+                    return (
+                      <span
+                        key={pt.turn}
+                        role="cell"
+                        className={`hands__colortable-cell${
+                          p >= 0.9 ? " is-safe" : ""
+                        }`}
+                        style={{
+                          background: `color-mix(in srgb, ${COLOR_HEX[color]} ${Math.round(
+                            p * 55,
+                          )}%, transparent)`,
+                        }}
+                        title={`${COLOR_NAME[color]} · T${pt.turn}: ${(
+                          p * 100
+                        ).toFixed(1)}%`}
+                      >
+                        {pct(p)}
+                      </span>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <p className="hands__hist-caption">
+              P(≥1 fuente del color) acumulada por turno. Las celdas resaltadas
+              cruzan el ~90%.
+            </p>
+
+            <ul className="hands__color-notes">
+              {cmdColors.map((color) => (
+                <li key={color}>
+                  {firstNinety[color] !== undefined ? (
+                    <>
+                      Tenés <ColorSwatch color={color} /> casi asegurado a
+                      partir del <strong>turno {firstNinety[color]}</strong>.
+                    </>
+                  ) : (
+                    <>
+                      <ColorSwatch color={color} /> no llega al 90% dentro del
+                      turno {MAX_TURN}: quizás te falten fuentes de este color.
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {/* ================= SECCIÓN 2: What-if — afinar tierras ============== */}
+      <div className="group">
+        <div className="group__header">
+          <h3 className="group__title">What-if: afinar tierras</h3>
+        </div>
+
+        <InfoPanel title="¿Cómo funciona este simulador?">
+          <p>
+            Probá qué pasaría si <strong>cambiás</strong> algunas cartas de tu
+            mazo por tierras básicas de un color. No <em>suma</em> cartas:{" "}
+            <strong>recorta las N no-tierras más caras</strong> (las de mayor
+            coste de maná) y las reemplaza por N tierras básicas, así el mazo
+            queda del mismo tamaño y la comparación es justa.
+          </p>
+        </InfoPanel>
+
+        <div className="hands__control-row">
+          <label className="hands__trials">
+            <span>Color</span>
+            <select
+              className="hands__select hands__select--sm"
+              value={effColor}
+              onChange={(e) => setWiColor(e.target.value as Color)}
+            >
+              {whatIfPalette.map((color) => (
+                <option key={color} value={color}>
+                  {COLOR_NAME[color]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="hands__trials hands__trials--slider">
+            <span>Cambiar</span>
+            <input
+              type="range"
+              min={0}
+              max={15}
+              step={1}
+              value={wiN}
+              onChange={(e) => setWiN(Number(e.target.value))}
+            />
+            <input
+              type="number"
+              min={0}
+              max={15}
+              step={1}
+              value={wiN}
+              onChange={(e) =>
+                setWiN(Math.min(15, Math.max(0, Number(e.target.value) || 0)))
+              }
+            />
+            <span>
+              no-tierra{wiN === 1 ? "" : "s"} por {COLOR_NAME[effColor]}
+            </span>
+          </label>
+        </div>
+
+        <p className="readout">
+          {wiN === 0 ? (
+            <>
+              Movés el slider para cambiar hechizos por tierras de{" "}
+              <ColorSwatch color={effColor} /> y ver el impacto acá.
+            </>
+          ) : (
+            <>
+              Cambiando <strong>{wiN}</strong> hechizo{wiN === 1 ? "" : "s"} por{" "}
+              {wiN} <ColorSwatch color={effColor} />, tu promedio de tierras
+              pasa de <strong>{wiBefore.avgLands.toFixed(2)}</strong> a{" "}
+              <strong>{wiAfter.avgLands.toFixed(2)}</strong> y la chance de{" "}
+              {COLOR_NAME[effColor]} en el turno 3 sube de{" "}
+              <strong>{pct(p3Before)}</strong> a <strong>{pct(p3After)}</strong>
+              .
+            </>
+          )}
+        </p>
+
+        {/* ANTES → DESPUÉS métricas */}
+        <div className="hands__ba">
+          <div className="hands__ba-metric">
+            <span className="hands__ba-label">Prom. de tierras</span>
+            <span className="hands__ba-values">
+              <span className="hands__ba-before">
+                {wiBefore.avgLands.toFixed(2)}
+              </span>
+              <span className="hands__ba-arrow" aria-hidden>
+                →
+              </span>
+              <span className="hands__ba-after">
+                {wiAfter.avgLands.toFixed(2)}
+              </span>
+            </span>
+          </div>
+          <div className="hands__ba-metric">
+            <span className="hands__ba-label">Manos jugables (2–5)</span>
+            <span className="hands__ba-values">
+              <span className="hands__ba-before">
+                {wiBefore.keepablePct.toFixed(1)}%
+              </span>
+              <span className="hands__ba-arrow" aria-hidden>
+                →
+              </span>
+              <span className="hands__ba-after">
+                {wiAfter.keepablePct.toFixed(1)}%
+              </span>
+            </span>
+          </div>
+          <div className="hands__ba-metric">
+            <span className="hands__ba-label">
+              P({COLOR_NAME[effColor]}) en T3
+            </span>
+            <span className="hands__ba-values">
+              <span className="hands__ba-before">{pct(p3Before)}</span>
+              <span className="hands__ba-arrow" aria-hidden>
+                →
+              </span>
+              <span className="hands__ba-after">{pct(p3After)}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* P(color) por turno: antes vs después (overlay) */}
+        <div className="hands__wi-curve">
+          <h4 className="hands__byturn-title">
+            P({COLOR_NAME[effColor]}) por turno
+          </h4>
+          <div className="hands__colortable" role="table">
+            <div
+              className="hands__colortable-row hands__colortable-row--head"
+              role="row"
+            >
+              <span role="columnheader" />
+              {wiColorBefore.map((pt) => (
+                <span key={pt.turn} role="columnheader">
+                  T{pt.turn}
+                </span>
+              ))}
+            </div>
+            <div className="hands__colortable-row" role="row">
+              <span role="rowheader" className="hands__colortable-name">
+                antes
+              </span>
+              {wiColorBefore.map((pt) => (
+                <span key={pt.turn} role="cell" className="hands__colortable-cell">
+                  {pct(pt.probByColor[effColor] ?? 0)}
+                </span>
+              ))}
+            </div>
+            <div className="hands__colortable-row" role="row">
+              <span role="rowheader" className="hands__colortable-name">
+                después
+              </span>
+              {wiColorAfter.map((pt) => {
+                const p = pt.probByColor[effColor] ?? 0;
+                return (
+                  <span
+                    key={pt.turn}
+                    role="cell"
+                    className="hands__colortable-cell"
+                    style={{
+                      background: `color-mix(in srgb, ${COLOR_HEX[effColor]} ${Math.round(
+                        p * 55,
+                      )}%, transparent)`,
+                    }}
+                  >
+                    {pct(p)}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Curva de maná: antes vs después */}
+        <div className="hands__wi-curve">
+          <h4 className="hands__byturn-title">Curva de maná (antes → después)</h4>
+          <div className="hands__curve">
+            {curveBefore.map((b, i) => {
+              const after = curveAfter[i]?.count ?? 0;
+              return (
+                <div className="hands__curve-col" key={b.cmc}>
+                  <div className="hands__curve-track">
+                    <div
+                      className="hands__curve-bar hands__curve-bar--before"
+                      style={{ height: `${(b.count / curveMax) * 100}%` }}
+                      title={`Antes · CMC ${b.label}: ${b.count}`}
+                    />
+                    <div
+                      className="hands__curve-bar hands__curve-bar--after"
+                      style={{ height: `${(after / curveMax) * 100}%` }}
+                      title={`Después · CMC ${b.label}: ${after}`}
+                    />
+                  </div>
+                  <span className="hands__hist-label">{b.label}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="hands__hist-caption">
+            <span className="hands__legend hands__legend--before" /> antes
+            {"   "}
+            <span className="hands__legend hands__legend--after" /> después.
+            Barras = cantidad de hechizos (no-tierras) por coste de maná.
+          </p>
+        </div>
+
+        <p className="hands__help">
+          Ojo: este simulador <strong>cambia, no suma</strong>. Recorta las{" "}
+          {wiN} no-tierra{wiN === 1 ? "" : "s"} de mayor coste para no agrandar
+          el mazo, así comparás manzanas con manzanas. Las sims usan{" "}
+          {WHATIF_TRIALS.toLocaleString()} manos para que sea rápido.
+        </p>
       </div>
     </div>
   );

@@ -53,6 +53,7 @@ const TAG_ORDER: Tag[] = [
   "removal",
   "boardwipe",
   "counter",
+  "protection",
   "recursion",
 ];
 const TAG_ES: Record<Tag, string> = {
@@ -63,6 +64,7 @@ const TAG_ES: Record<Tag, string> = {
   boardwipe: "Barridas (board wipe)",
   counter: "Contrahechizos",
   recursion: "Recursión",
+  protection: "Protección",
   land: "Tierras",
 };
 

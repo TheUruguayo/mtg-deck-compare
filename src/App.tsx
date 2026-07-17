@@ -10,8 +10,9 @@ import { ComparisonView } from "./components/ComparisonView";
 import { CompositionTab } from "./components/tabs/CompositionTab";
 import { HandsTab } from "./components/tabs/HandsTab";
 import { ProbabilityTab } from "./components/tabs/ProbabilityTab";
+import { ReportTab } from "./components/tabs/ReportTab";
 
-type TabId = "compare" | "composition" | "hands" | "probability";
+type TabId = "compare" | "composition" | "hands" | "probability" | "report";
 
 interface TabDef {
   id: TabId;
@@ -27,6 +28,7 @@ const TABS: TabDef[] = [
   { id: "composition", label: "Composición", minDecks: 1, single: true },
   { id: "hands", label: "Manos", minDecks: 1, single: true },
   { id: "probability", label: "Probabilidades", minDecks: 1, single: true },
+  { id: "report", label: "Reporte", minDecks: 1, single: true },
 ];
 
 export default function App() {
@@ -236,10 +238,10 @@ export default function App() {
               selectedDeck && <CompositionTab deck={selectedDeck} meta={meta} />
             ) : activeTab === "hands" ? (
               selectedDeck && <HandsTab deck={selectedDeck} meta={meta} />
+            ) : activeTab === "probability" ? (
+              selectedDeck && <ProbabilityTab deck={selectedDeck} meta={meta} />
             ) : (
-              selectedDeck && (
-                <ProbabilityTab deck={selectedDeck} meta={meta} />
-              )
+              selectedDeck && <ReportTab deck={selectedDeck} meta={meta} />
             )}
           </>
         )}

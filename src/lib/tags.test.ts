@@ -120,6 +120,50 @@ describe("classifyCard", () => {
     expect(r.tags).toContain("land");
     expect(r.tags).not.toContain("ramp"); // land is excluded from ramp
   });
+
+  it("tags 'gains hexproof' grant as protection", () => {
+    const c = card({
+      name: "Mizzium Skin",
+      typeLine: "Instant",
+      oracleText: "Target creature you control gains hexproof until end of turn.",
+    });
+    expect(classifyCard(c).tags).toContain("protection");
+  });
+
+  it("tags an Indestructible keyword card as protection", () => {
+    const c = card({
+      name: "Darksteel Colossus",
+      typeLine: "Artifact Creature — Golem",
+      oracleText: "Trample",
+      keywords: ["Indestructible", "Trample"],
+    });
+    expect(classifyCard(c).tags).toContain("protection");
+  });
+
+  it("tags \"can't be countered\" as protection", () => {
+    const c = card({
+      name: "Uncounterable Bolt",
+      typeLine: "Instant",
+      oracleText: "This spell can't be countered. Deals 3 damage to any target.",
+    });
+    expect(classifyCard(c).tags).toContain("protection");
+  });
+
+  it("does NOT tag a vanilla creature as protection", () => {
+    const c = card({ name: "Grizzly Bears", typeLine: "Creature — Bear", oracleText: "" });
+    expect(classifyCard(c).tags).not.toContain("protection");
+  });
+
+  it("does NOT tag Wrath of God ('can't be regenerated') as protection", () => {
+    const c = card({
+      name: "Wrath of God",
+      typeLine: "Sorcery",
+      oracleText: "Destroy all creatures. They can't be regenerated.",
+    });
+    const r = classifyCard(c);
+    expect(r.tags).not.toContain("protection");
+    expect(r.tags).toContain("boardwipe"); // regression: still a boardwipe
+  });
 });
 
 describe("summarizeTags", () => {

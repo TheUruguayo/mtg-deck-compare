@@ -14,6 +14,7 @@ export type Tag =
   | "boardwipe"
   | "counter"
   | "recursion"
+  | "protection"
   | "land";
 
 export const ALL_TAGS: Tag[] = [
@@ -24,6 +25,7 @@ export const ALL_TAGS: Tag[] = [
   "boardwipe",
   "counter",
   "recursion",
+  "protection",
   "land",
 ];
 
@@ -75,12 +77,16 @@ function estimateDraw(text: string): number {
  * - boardwipe: "destroy all" / "exile all" / mass sacrifice / "damage to each".
  * - counter: "counter target spell/ability".
  * - recursion: return/put something "from your graveyard".
+ * - protection: defensive keywords/effects that protect your side (hexproof,
+ *   ward, shroud, indestructible, protection from, can't be countered,
+ *   regenerate, phase out, prevent all damage). See PROTECTION_* below.
  */
 export function classifyCard(card: ScryfallCard): CardTags {
   const tags: Tag[] = [];
   const type = card.typeLine ?? "";
   const text = card.oracleText ?? "";
   const produces = card.producedMana ?? [];
+  const keywords = card.keywords ?? [];
 
   const isLandCard = /\bland\b/i.test(type);
   if (isLandCard) tags.push("land");
@@ -128,6 +134,32 @@ export function classifyCard(card: ScryfallCard): CardTags {
 
   // Recursion — from your graveyard.
   if (/(return|put)[^.]*from your graveyard/i.test(text)) tags.push("recursion");
+
+  // Protection — cards that keep your permanents/you alive or untargetable.
+  // Heuristic (best-effort, false positives acceptable):
+  //   1. Evergreen defensive keywords, matched via the `keywords` array OR the
+  //      oracle text. These are self-referential on this card ~always (a vanilla
+  //      creature "has hexproof"), or granted to your side by a spell/ability.
+  //      Opponent-facing grants ("your opponents' creatures gain ...") are rare
+  //      enough that we don't special-case them — accepted per spec.
+  //   2. Explicit "gains?/gain(s)? <keyword>" grant phrasing (e.g. "gains
+  //      indestructible", "gains hexproof", "gains protection", "hexproof from").
+  //   3. Save/shield effects: "can't be countered", "regenerate", "phase out",
+  //      "prevent all damage".
+  const keywordText = keywords.join(" ");
+  const isProtection =
+    /\b(hexproof|shroud|indestructible|ward)\b/i.test(keywordText) ||
+    /\bprotection from\b/i.test(keywordText) ||
+    /\b(hexproof|shroud|indestructible|ward)\b/i.test(text) ||
+    /\bprotection from\b/i.test(text) ||
+    /\bhexproof from\b/i.test(text) ||
+    /gains?\s+(?:[\w\s,]*?)?(?:hexproof|shroud|indestructible|protection)\b/i.test(text) ||
+    /gain(?:s)?\s+.*\bindestructible\b/i.test(text) ||
+    /can't be countered/i.test(text) ||
+    /\bregenerate\b/i.test(text) ||
+    /\bphase(?:s)? out\b/i.test(text) ||
+    /prevent all (?:combat )?damage/i.test(text);
+  if (isProtection) tags.push("protection");
 
   // De-dup while preserving order.
   const seen = new Set<Tag>();
