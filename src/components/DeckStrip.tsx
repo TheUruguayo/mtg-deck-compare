@@ -3,6 +3,10 @@ import type { Deck } from "../types";
 
 interface DeckStripProps {
   decks: Deck[];
+  /** Id of the deck currently selected for single-deck analysis. */
+  selectedId: string | null;
+  /** Select a deck for analysis (Composición / Manos / Probabilidades). */
+  onSelect: (id: string) => void;
   /** Reorder decks by moving the deck at `from` to index `to`. */
   onReorder: (from: number, to: number) => void;
   onRemove: (id: string) => void;
@@ -10,9 +14,16 @@ interface DeckStripProps {
 
 /**
  * Horizontal, drag-reorderable strip of decks. Position 0 is the MAIN deck
- * (badged "PRINCIPAL"). Dragging a deck to the front makes it main.
+ * (badged "PRINCIPAL") used by Comparar. Clicking a deck selects it for the
+ * single-deck analysis tabs. Dragging a deck to the front makes it main.
  */
-export function DeckStrip({ decks, onReorder, onRemove }: DeckStripProps) {
+export function DeckStrip({
+  decks,
+  selectedId,
+  onSelect,
+  onReorder,
+  onRemove,
+}: DeckStripProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
@@ -29,6 +40,7 @@ export function DeckStrip({ decks, onReorder, onRemove }: DeckStripProps) {
       <div className="deck-strip__scroll">
         {decks.map((deck, index) => {
           const isMain = index === 0;
+          const isSelected = deck.id === selectedId;
           const isDragging = dragIndex === index;
           const isOver = overIndex === index && dragIndex !== index;
           return (
@@ -37,11 +49,13 @@ export function DeckStrip({ decks, onReorder, onRemove }: DeckStripProps) {
               className={[
                 "deck-card",
                 isMain ? "deck-card--main" : "",
+                isSelected ? "deck-card--selected" : "",
                 isDragging ? "deck-card--dragging" : "",
                 isOver ? "deck-card--over" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
+              onClick={() => onSelect(deck.id)}
               draggable
               onDragStart={(e) => {
                 setDragIndex(index);
@@ -76,7 +90,10 @@ export function DeckStrip({ decks, onReorder, onRemove }: DeckStripProps) {
                   className="deck-card__remove"
                   aria-label={`Quitar ${deck.name}`}
                   title="Quitar mazo"
-                  onClick={() => onRemove(deck.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove(deck.id);
+                  }}
                 >
                   ×
                 </button>
@@ -103,7 +120,8 @@ export function DeckStrip({ decks, onReorder, onRemove }: DeckStripProps) {
         })}
       </div>
       <p className="deck-strip__hint">
-        Arrastrá un mazo al frente para volverlo el mazo principal.
+        Clic en un mazo para analizarlo · arrastralo al frente para volverlo el
+        principal (comparación).
       </p>
     </section>
   );

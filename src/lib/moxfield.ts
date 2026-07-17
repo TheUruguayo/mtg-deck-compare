@@ -55,13 +55,15 @@ interface MoxV3Response {
   name?: string;
   boards?: {
     mainboard?: { cards?: Record<string, MoxCardEntry> };
+    commanders?: { cards?: Record<string, MoxCardEntry> };
   };
 }
 
-/** v2: mainboard is an object map of MoxCardEntry (keyed by card name). */
+/** v2: mainboard/commanders are object maps of MoxCardEntry. */
 interface MoxV2Response {
   name?: string;
   mainboard?: Record<string, MoxCardEntry>;
+  commanders?: Record<string, MoxCardEntry>;
 }
 
 type MoxResponse = MoxV3Response & MoxV2Response;
@@ -94,6 +96,16 @@ function extractMainboard(data: MoxResponse): DeckCard[] {
   // v2 shape.
   if (data.mainboard && typeof data.mainboard === "object") {
     return entriesToCards(data.mainboard);
+  }
+  return [];
+}
+
+/** Pull commander(s) from either the v3 or v2 response shape. */
+function extractCommanders(data: MoxResponse): DeckCard[] {
+  const v3 = data.boards?.commanders?.cards;
+  if (v3 && typeof v3 === "object") return entriesToCards(v3);
+  if (data.commanders && typeof data.commanders === "object") {
+    return entriesToCards(data.commanders);
   }
   return [];
 }
@@ -149,5 +161,6 @@ export async function fetchMoxfieldDeck(url: string): Promise<Deck> {
     source: "moxfield",
     url,
     cards,
+    commanders: extractCommanders(data),
   };
 }

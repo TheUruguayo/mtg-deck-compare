@@ -8,7 +8,8 @@ import { normalizeName } from "./normalize";
 const COLLECTION_URL = "https://api.scryfall.com/cards/collection";
 const BATCH_SIZE = 75; // Scryfall's per-request identifier limit.
 const REQUEST_DELAY_MS = 90; // polite delay between requests.
-const CACHE_PREFIX = "scry:";
+// Bumped to scry2 when the cached ScryfallCard shape grew (cmc, oracle, etc.).
+const CACHE_PREFIX = "scry2:";
 
 // In-memory cache shared across calls for the lifetime of the page.
 const memoryCache = new Map<string, ScryfallCard>();
@@ -17,12 +18,22 @@ const memoryCache = new Map<string, ScryfallCard>();
 interface RawScryfallCard {
   name?: string;
   mana_cost?: string;
+  cmc?: number;
   type_line?: string;
+  oracle_text?: string;
+  keywords?: string[];
+  produced_mana?: string[];
+  colors?: string[];
   color_identity?: string[];
+  rarity?: string;
+  layout?: string;
+  prices?: { usd?: string | null; usd_foil?: string | null };
   scryfall_uri?: string;
   image_uris?: { normal?: string };
   card_faces?: Array<{
     mana_cost?: string;
+    oracle_text?: string;
+    colors?: string[];
     image_uris?: { normal?: string };
   }>;
 }
@@ -58,15 +69,33 @@ function writeLocalCache(key: string, card: ScryfallCard): void {
   }
 }
 
-/** Map a raw Scryfall payload to our display-focused ScryfallCard. */
+/** Map a raw Scryfall payload to our display + analysis ScryfallCard. */
 function toScryfallCard(raw: RawScryfallCard): ScryfallCard {
   const face = raw.card_faces?.[0];
+  // Oracle text: prefer top-level, else join faces (DFCs, splits, etc.).
+  const oracleText =
+    raw.oracle_text ??
+    (raw.card_faces
+      ? raw.card_faces
+          .map((f) => f.oracle_text)
+          .filter(Boolean)
+          .join("\n//\n")
+      : undefined);
+  const usd = raw.prices?.usd ?? raw.prices?.usd_foil ?? null;
   return {
     name: raw.name ?? "",
     imageUrl: raw.image_uris?.normal ?? face?.image_uris?.normal,
     manaCost: raw.mana_cost ?? face?.mana_cost,
+    cmc: typeof raw.cmc === "number" ? raw.cmc : undefined,
     typeLine: raw.type_line,
+    oracleText,
+    keywords: raw.keywords,
+    producedMana: raw.produced_mana,
+    colors: raw.colors ?? face?.colors,
     colorIdentity: raw.color_identity,
+    priceUsd: usd != null ? Number(usd) : undefined,
+    rarity: raw.rarity,
+    layout: raw.layout,
     scryfallUri: raw.scryfall_uri,
   };
 }

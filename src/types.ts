@@ -23,20 +23,42 @@ export interface Deck {
   url?: string;
   /** Mainboard cards. Sideboard/maybeboard are excluded by parsers. */
   cards: DeckCard[];
+  /**
+   * Commander(s) / command-zone cards (EDH). Excluded from `cards`. Used by the
+   * simulator (command zone, not shuffled into the library) and by Commander
+   * validation (color identity). Empty/absent for non-EDH decks.
+   */
+  commanders?: DeckCard[];
 }
 
-/** Enriched card metadata fetched from Scryfall (for display). */
+/** Enriched card metadata fetched from Scryfall (for display + analysis). */
 export interface ScryfallCard {
   /** Canonical Scryfall name (matches DeckCard.name after normalization). */
   name: string;
   /** Small/normal image URL for a card face, if available. */
   imageUrl?: string;
-  /** Mana cost string, e.g. "{2}{U}{U}". */
+  /** Mana cost string, e.g. "{2}{U}{U}" (front face for DFCs). */
   manaCost?: string;
+  /** Converted mana cost / mana value (number). */
+  cmc?: number;
   /** Type line, e.g. "Creature — Elf Druid". */
   typeLine?: string;
+  /** Oracle rules text (joined across faces). Used for tag heuristics. */
+  oracleText?: string;
+  /** Evergreen/ability keywords from Scryfall, e.g. ["Flying","Trample"]. */
+  keywords?: string[];
+  /** Mana this card can produce, e.g. ["G","U"] or ["C"]. Empty if none. */
+  producedMana?: string[];
+  /** Card colors (of the spell), e.g. ["U"]. */
+  colors?: string[];
   /** Color identity letters, e.g. ["U","G"]. */
   colorIdentity?: string[];
+  /** USD price (non-foil) as a number, if known. */
+  priceUsd?: number;
+  /** Rarity, e.g. "rare". */
+  rarity?: string;
+  /** Scryfall layout, e.g. "normal", "transform", "modal_dfc". */
+  layout?: string;
   /** Scryfall page URL. */
   scryfallUri?: string;
 }

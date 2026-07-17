@@ -34,58 +34,97 @@ const COUNT_RE = /^(\d+)\s*[xX]?\s+(.+)$/;
 // or just " (C21)". Anchored to end of string.
 const SET_SUFFIX_RE = /\s*\([A-Za-z0-9]{2,6}\)(?:\s+\S+)?\s*$/;
 
+// Trailing Moxfield/Arena commander marker, e.g. "1 Baylen ... *CMDR*".
+const CMDR_MARKER_RE = /\*CMDR\*\s*$/i;
+
+/** Accumulate a parsed card line into an ordered, dedup-by-key list. */
+function pushCard(
+  order: string[],
+  byKey: Map<string, DeckCard>,
+  name: string,
+  count: number,
+): void {
+  const key = normalizeName(name);
+  if (key === "") return;
+  const existing = byKey.get(key);
+  if (existing) existing.count += count;
+  else {
+    byKey.set(key, { name, count });
+    order.push(key);
+  }
+}
+
+/** Parsed boards from a decklist. */
+export interface ParsedBoards {
+  mainboard: DeckCard[];
+  commanders: DeckCard[];
+}
+
 /**
- * Parse raw decklist text into DeckCard[] (mainboard only), merging duplicates.
- * Exported for reuse/testing by callers.
+ * Parse raw decklist text into mainboard + commanders, merging duplicates.
+ * Section-aware: a "Commander" header routes following lines to the command
+ * zone; "Sideboard"/"Maybeboard" stop parsing. A trailing "*CMDR*" marker on a
+ * line also routes that card to the command zone.
  */
-export function parseCardLines(text: string): DeckCard[] {
-  // Preserve insertion order while merging duplicates by normalized key.
-  const order: string[] = [];
-  const byKey = new Map<string, DeckCard>();
+export function parseBoards(text: string): ParsedBoards {
+  const mainOrder: string[] = [];
+  const mainByKey = new Map<string, DeckCard>();
+  const cmdrOrder: string[] = [];
+  const cmdrByKey = new Map<string, DeckCard>();
 
-  const lines = text.split(/\r?\n/);
+  let section: "main" | "commander" = "main";
 
-  for (const rawLine of lines) {
+  for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
-
-    // Skip blank lines and comments.
     if (line === "") continue;
     if (line.startsWith("#") || line.startsWith("//")) continue;
 
     const lower = line.toLowerCase();
-
-    // Stop reading once we hit a sideboard/maybeboard section header:
-    // everything after it is out of the mainboard.
     if (STOP_SECTIONS.has(lower)) break;
-
-    // Skip pure section headers ("Deck", "Commander", "Companion", ...).
+    if (lower === "commander") {
+      section = "commander";
+      continue;
+    }
+    if (lower === "deck" || lower === "companion") {
+      section = "main";
+      continue;
+    }
     if (SECTION_HEADERS.has(lower)) continue;
 
-    // Extract count + name.
+    // A per-line *CMDR* marker forces the command zone regardless of section.
+    const isMarkedCmdr = CMDR_MARKER_RE.test(line);
+    const cleaned = line.replace(CMDR_MARKER_RE, "").trim();
+
     let count = 1;
-    let namePart = line;
-    const m = COUNT_RE.exec(line);
+    let namePart = cleaned;
+    const m = COUNT_RE.exec(cleaned);
     if (m) {
       count = parseInt(m[1], 10);
       namePart = m[2];
     }
-
-    // Strip a trailing "(SET) NUM" / "(SET)" Arena/MTGO collector suffix.
     const name = namePart.replace(SET_SUFFIX_RE, "").trim();
     if (name === "") continue;
     if (!Number.isFinite(count) || count < 1) count = 1;
 
-    const key = normalizeName(name);
-    const existing = byKey.get(key);
-    if (existing) {
-      existing.count += count;
+    if (section === "commander" || isMarkedCmdr) {
+      pushCard(cmdrOrder, cmdrByKey, name, count);
     } else {
-      byKey.set(key, { name, count });
-      order.push(key);
+      pushCard(mainOrder, mainByKey, name, count);
     }
   }
 
-  return order.map((key) => byKey.get(key)!);
+  return {
+    mainboard: mainOrder.map((k) => mainByKey.get(k)!),
+    commanders: cmdrOrder.map((k) => cmdrByKey.get(k)!),
+  };
+}
+
+/**
+ * Parse raw decklist text into DeckCard[] (mainboard only), merging duplicates.
+ * Kept for backward compatibility.
+ */
+export function parseCardLines(text: string): DeckCard[] {
+  return parseBoards(text).mainboard;
 }
 
 /**
@@ -94,11 +133,12 @@ export function parseCardLines(text: string): DeckCard[] {
  * @param name optional deck title; defaults to a generated label
  */
 export function parseDecklist(text: string, name?: string): Deck {
-  const cards = parseCardLines(text);
+  const { mainboard, commanders } = parseBoards(text);
   return {
     id: makeId(),
     name: name?.trim() || "Mazo pegado",
     source: "manual",
-    cards,
+    cards: mainboard,
+    commanders,
   };
 }

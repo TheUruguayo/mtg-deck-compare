@@ -1,0 +1,348 @@
+/* Probability tab — Elegant Dark, reuses global theme vars. */
+
+.prob {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.prob-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prob-modes {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+}
+
+.prob-mode {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.prob-mode:hover {
+  color: var(--text);
+}
+.prob-mode.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.prob-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.prob-toggle input {
+  accent-color: var(--accent);
+}
+
+.prob-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.prob-meta strong {
+  color: var(--text);
+}
+
+.prob-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prob-panel__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.prob-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.prob-hint strong {
+  color: var(--text);
+}
+
+/* --- picker --- */
+
+.prob-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prob-picker__filter {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.95rem;
+}
+.prob-picker__filter:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.prob-picker__list {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elev);
+}
+
+.prob-picker__empty {
+  padding: 14px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.prob-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.prob-picker__item:last-child {
+  border-bottom: 0;
+}
+.prob-picker__item:hover {
+  background: var(--bg-panel);
+}
+.prob-picker__item.is-selected {
+  background: var(--accent-soft);
+}
+
+.prob-picker__check {
+  width: 14px;
+  color: var(--accent);
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.prob-picker__name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prob-picker__copies,
+.prob-picker__cmc {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+/* --- chosen strip --- */
+
+.prob-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.prob-chosen__item {
+  position: relative;
+  width: 88px;
+}
+.prob-chosen__remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.prob-chosen__remove:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* --- field --- */
+
+.prob-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.prob-field input {
+  width: 72px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.95rem;
+}
+.prob-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* --- headline + verdict --- */
+
+.prob-headline {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+.prob-headline__val {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+.prob-verdict {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--info);
+}
+
+/* --- curve chart --- */
+
+.prob-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 120px;
+  padding: 6px 4px 0;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.prob-chart__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 0 14px;
+  height: 100%;
+}
+.prob-chart__bar {
+  width: 100%;
+  min-height: 1px;
+  background: var(--info);
+  border-radius: 2px 2px 0 0;
+  transition: height 0.2s;
+}
+.prob-chart__x {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* --- table --- */
+
+.prob-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.prob-table th,
+.prob-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.prob-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.prob-table__p {
+  font-family: var(--font-head);
+  color: var(--text);
+}
+.prob-verdict--good {
+  color: var(--success, #3fb950);
+  font-weight: 600;
+}
+.prob-verdict--meh {
+  color: var(--accent);
+  font-weight: 600;
+}
+.prob-verdict--bad {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* --- responsive 375px --- */
+
+@media (max-width: 420px) {
+  .prob-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prob-modes {
+    justify-content: space-between;
+  }
+  .prob-mode {
+    flex: 1 1 0;
+    padding: 7px 8px;
+    font-size: 0.85rem;
+  }
+  .prob-headline__val {
+    font-size: 1.3rem;
+  }
+  .prob-table th,
+  .prob-table td {
+    padding: 6px 6px;
+    font-size: 0.82rem;
+  }
+  .prob-chosen__item {
+    width: 72px;
+  }
+}

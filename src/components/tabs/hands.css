@@ -1,0 +1,291 @@
+/* HANDS tab — opening hand + Monte-Carlo simulation. Reuses global vars. */
+
+.hands {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* --- Controls -------------------------------------------------------------- */
+.hands__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hands__control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hands__btn {
+  font-family: var(--font-head);
+  font-size: 0.92rem;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.hands__btn:hover {
+  border-color: var(--accent);
+}
+.hands__btn--primary {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hands__mull-note {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+.hands__toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.hands__toggle-btn {
+  padding: 8px 14px;
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  border: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.hands__toggle-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.hands__toggle-btn + .hands__toggle-btn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.hands__trials {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.hands__trials input {
+  width: 88px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.hands__trials input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.hands__select {
+  flex: 1 1 220px;
+  max-width: 360px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.hands__select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* --- Chips / warnings ------------------------------------------------------ */
+.hands__chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hands__chip {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  white-space: nowrap;
+}
+.hands__chip--info {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: var(--info);
+}
+
+.hands__warn {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.86rem;
+}
+
+.hands__hand {
+  margin-top: 4px;
+}
+
+/* --- Histogram ------------------------------------------------------------- */
+.hands__hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 180px;
+  padding: 8px 4px 0;
+}
+.hands__hist-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+.hands__hist-track {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.hands__hist-bar {
+  width: 100%;
+  max-width: 46px;
+  min-height: 2px;
+  background: var(--info);
+  border-radius: 6px 6px 0 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  transition: height 0.25s ease;
+}
+.hands__hist-bar.is-keepable {
+  background: var(--accent);
+}
+.hands__hist-val {
+  position: absolute;
+  top: -18px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.hands__hist-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-family: var(--font-head);
+}
+.hands__hist-caption {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --- Stat row -------------------------------------------------------------- */
+.hands__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+.hands__stat {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+.hands__stat-num {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+.hands__stat-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* --- Lands by turn --------------------------------------------------------- */
+.hands__byturn {
+  margin-top: 20px;
+}
+.hands__byturn-title {
+  font-family: var(--font-head);
+  font-size: 0.98rem;
+  margin: 0 0 10px;
+}
+.hands__byturn-table {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.hands__byturn-row {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(44px, 1fr));
+}
+.hands__byturn-row span {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 0.84rem;
+  border-right: 1px solid var(--border);
+}
+.hands__byturn-row span:last-child {
+  border-right: none;
+}
+.hands__byturn-row--head {
+  background: var(--bg-elev);
+}
+.hands__byturn-row--head span {
+  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.hands__byturn-row:not(.hands__byturn-row--head) span {
+  color: var(--text);
+  border-top: 1px solid var(--border);
+}
+
+/* --- Responsive (375px) ---------------------------------------------------- */
+@media (max-width: 560px) {
+  .hands__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hands__hist {
+    height: 150px;
+    gap: 4px;
+  }
+  .hands__hist-val {
+    font-size: 0.62rem;
+  }
+  .hands__trials input {
+    width: 72px;
+  }
+  .hands__control-row {
+    gap: 8px;
+  }
+  .hands__select {
+    flex-basis: 100%;
+  }
+}

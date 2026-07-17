@@ -119,6 +119,34 @@ export function DeckAddForm({ onAdd }: DeckAddFormProps) {
     setName("");
   }
 
+  async function handleFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError(null);
+    let added = 0;
+    const failures: string[] = [];
+    for (const file of Array.from(files)) {
+      try {
+        const text = await file.text();
+        // Use the filename (without extension) as the deck name.
+        const deckName = file.name.replace(/\.[^.]+$/, "").trim() || undefined;
+        const deck = parseDecklist(text, deckName);
+        if (deck.cards.length === 0) {
+          failures.push(file.name);
+          continue;
+        }
+        onAdd(deck);
+        added++;
+      } catch {
+        failures.push(file.name);
+      }
+    }
+    if (added === 0) {
+      setError("No pude leer ninguna lista de los archivos elegidos.");
+    } else if (failures.length > 0) {
+      setError(`Agregué ${added}, pero fallaron: ${failures.join(", ")}.`);
+    }
+  }
+
   return (
     <section className="add-form" aria-label="Agregar mazo">
       <div className="add-form__tabs" role="tablist">
@@ -237,6 +265,21 @@ export function DeckAddForm({ onAdd }: DeckAddFormProps) {
           </button>
         </div>
       )}
+
+      <div className="add-form__files">
+        <label className="file-drop">
+          <input
+            type="file"
+            accept=".txt,text/plain"
+            multiple
+            onChange={(e) => {
+              handleFiles(e.target.files);
+              e.target.value = ""; // allow re-selecting the same file
+            }}
+          />
+          <span>📄 Subir uno o varios .txt</span>
+        </label>
+      </div>
 
       {error && (
         <p className="add-form__error" role="alert">

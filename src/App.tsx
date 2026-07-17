@@ -3,19 +3,57 @@ import type { ComparisonResult, Deck, ScryfallCard } from "./types";
 import { normalizeName } from "./lib/normalize";
 import { compareDecks } from "./lib/compare";
 import { fetchCardData } from "./lib/scryfall";
+import { loadDecks, saveDecks } from "./lib/persistence";
 import { DeckAddForm } from "./components/DeckAddForm";
 import { DeckStrip } from "./components/DeckStrip";
 import { ComparisonView } from "./components/ComparisonView";
+import { CompositionTab } from "./components/tabs/CompositionTab";
+import { HandsTab } from "./components/tabs/HandsTab";
+import { ProbabilityTab } from "./components/tabs/ProbabilityTab";
+
+type TabId = "compare" | "composition" | "hands" | "probability";
+
+interface TabDef {
+  id: TabId;
+  label: string;
+  /** Minimum decks needed for this tab to be usable. */
+  minDecks: number;
+  /** True if this tab analyzes a single selected deck. */
+  single: boolean;
+}
+
+const TABS: TabDef[] = [
+  { id: "compare", label: "Comparar", minDecks: 2, single: false },
+  { id: "composition", label: "Composición", minDecks: 1, single: true },
+  { id: "hands", label: "Manos", minDecks: 1, single: true },
+  { id: "probability", label: "Probabilidades", minDecks: 1, single: true },
+];
 
 export default function App() {
-  const [decks, setDecks] = useState<Deck[]>([]);
+  const [decks, setDecks] = useState<Deck[]>(() => loadDecks());
   const [meta, setMeta] = useState<Map<string, ScryfallCard>>(new Map());
   const [metaLoading, setMetaLoading] = useState(false);
   const [metaError, setMetaError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("composition");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Tracks which normalized names we've already requested from Scryfall so we
-  // only fetch the delta as decks are added.
   const fetchedKeys = useRef<Set<string>>(new Set());
+
+  // Persist decks whenever they change.
+  useEffect(() => {
+    saveDecks(decks);
+  }, [decks]);
+
+  // Keep the selected (analysis) deck valid; default to the main deck (0).
+  useEffect(() => {
+    if (decks.length === 0) {
+      if (selectedId !== null) setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !decks.some((d) => d.id === selectedId)) {
+      setSelectedId(decks[0].id);
+    }
+  }, [decks, selectedId]);
 
   function addDeck(deck: Deck) {
     setDecks((prev) => [...prev, deck]);
@@ -37,24 +75,26 @@ export default function App() {
     });
   }
 
-  // Reactively fetch Scryfall metadata for any card names we haven't seen yet.
+  // Reactively fetch Scryfall metadata for any card names (mainboard +
+  // commanders) we haven't requested yet.
   useEffect(() => {
     const missing = new Set<string>();
     const originalByKey = new Map<string, string>();
     for (const deck of decks) {
-      for (const card of deck.cards) {
+      const all = [...deck.cards, ...(deck.commanders ?? [])];
+      for (const card of all) {
         const key = normalizeName(card.name);
-        if (!fetchedKeys.current.has(key) && !missing.has(key)) {
-          missing.add(key);
-          originalByKey.set(key, card.name);
+        if (key === "" || fetchedKeys.current.has(key) || missing.has(key)) {
+          continue;
         }
+        missing.add(key);
+        originalByKey.set(key, card.name);
       }
     }
     if (missing.size === 0) return;
 
     let cancelled = false;
     const names = Array.from(originalByKey.values());
-    // Optimistically mark as fetched so re-renders don't re-request in-flight.
     for (const key of missing) fetchedKeys.current.add(key);
 
     setMetaLoading(true);
@@ -70,13 +110,12 @@ export default function App() {
       })
       .catch((err) => {
         if (cancelled) return;
-        // Allow a retry on the failed keys.
         for (const key of missing) fetchedKeys.current.delete(key);
-        const message =
+        setMetaError(
           err instanceof Error
             ? err.message
-            : "No se pudieron cargar las imágenes de las cartas.";
-        setMetaError(message);
+            : "No se pudieron cargar los datos de las cartas.",
+        );
       })
       .finally(() => {
         if (!cancelled) setMetaLoading(false);
@@ -87,17 +126,22 @@ export default function App() {
     };
   }, [decks]);
 
-  const result: ComparisonResult | null = useMemo(() => {
+  const comparison: ComparisonResult | null = useMemo(() => {
     if (decks.length < 2) return null;
     return compareDecks(decks, 0);
   }, [decks]);
 
+  const selectedDeck = decks.find((d) => d.id === selectedId) ?? decks[0] ?? null;
+  const activeDef = TABS.find((t) => t.id === activeTab)!;
+  const tabUsable = decks.length >= activeDef.minDecks;
+
   return (
     <div className="app">
       <header className="app__header">
-        <h1 className="app__title">MTG Deck Compare</h1>
+        <h1 className="app__title">MTG Deck Lab</h1>
         <p className="app__subtitle">
-          Compará mazos contra un mazo principal y descubrí qué cartas comparten.
+          Compará, analizá la curva, simulá manos y calculá probabilidades de tus
+          mazos de Magic.
         </p>
       </header>
 
@@ -107,6 +151,8 @@ export default function App() {
         {decks.length > 0 && (
           <DeckStrip
             decks={decks}
+            selectedId={selectedDeck?.id ?? null}
+            onSelect={setSelectedId}
             onReorder={reorderDecks}
             onRemove={removeDeck}
           />
@@ -117,35 +163,86 @@ export default function App() {
             {metaError}
           </p>
         )}
-
         {metaLoading && (
           <p className="banner banner--info">
-            <span className="spinner" aria-hidden /> Cargando imágenes de
-            cartas…
+            <span className="spinner" aria-hidden /> Cargando datos de cartas…
           </p>
         )}
 
-        {decks.length < 2 ? (
+        {decks.length === 0 ? (
           <section className="empty-state">
             <div className="empty-state__card">
               <h2 className="empty-state__title">Empezá agregando mazos</h2>
               <p className="empty-state__text">
-                Agregá al menos <strong>dos</strong> mazos —por link de Moxfield
-                o pegando la lista— para ver la comparación. El primer mazo del
-                orden es el <strong>principal</strong>; arrastralo para
-                cambiarlo.
+                Agregá un mazo por link de Moxfield, pegando la lista o subiendo
+                un <strong>.txt</strong>. Con un mazo ya podés ver curva, simular
+                manos y calcular probabilidades; con <strong>dos o más</strong>,
+                compararlos.
               </p>
             </div>
           </section>
         ) : (
-          result && (
-            <ComparisonView decks={decks} result={result} meta={meta} />
-          )
+          <>
+            <nav className="tabbar" role="tablist" aria-label="Vistas">
+              {TABS.map((t) => {
+                const usable = decks.length >= t.minDecks;
+                return (
+                  <button
+                    key={t.id}
+                    role="tab"
+                    aria-selected={activeTab === t.id}
+                    className={`tabbar__tab ${
+                      activeTab === t.id ? "tabbar__tab--active" : ""
+                    }`}
+                    disabled={!usable}
+                    title={
+                      usable
+                        ? undefined
+                        : `Necesitás al menos ${t.minDecks} mazos`
+                    }
+                    onClick={() => setActiveTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {activeDef.single && selectedDeck && (
+              <p className="analyzing">
+                Analizando: <strong>{selectedDeck.name}</strong>
+                {selectedDeck.commanders && selectedDeck.commanders.length > 0 && (
+                  <span className="analyzing__cmdr">
+                    {" "}
+                    · Comandante: {selectedDeck.commanders.map((c) => c.name).join(", ")}
+                  </span>
+                )}
+              </p>
+            )}
+
+            {!tabUsable ? (
+              <p className="banner banner--info">
+                Esta vista necesita al menos {activeDef.minDecks} mazos.
+              </p>
+            ) : activeTab === "compare" ? (
+              comparison && (
+                <ComparisonView decks={decks} result={comparison} meta={meta} />
+              )
+            ) : activeTab === "composition" ? (
+              selectedDeck && <CompositionTab deck={selectedDeck} meta={meta} />
+            ) : activeTab === "hands" ? (
+              selectedDeck && <HandsTab deck={selectedDeck} meta={meta} />
+            ) : (
+              selectedDeck && (
+                <ProbabilityTab deck={selectedDeck} meta={meta} />
+              )
+            )}
+          </>
         )}
       </main>
 
       <footer className="app__footer">
-        Datos de cartas por Scryfall · Mazos por Moxfield
+        Datos de cartas por Scryfall · Mazos por Moxfield · Análisis 100% local
       </footer>
     </div>
   );
