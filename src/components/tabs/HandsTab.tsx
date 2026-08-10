@@ -6,6 +6,7 @@ import {
   londonMulligan,
   simulateMany,
   probCardInOpening,
+  mulliganAnalytics,
   type SimSummary,
 } from "../../lib/simulate";
 import {
@@ -134,6 +135,22 @@ export function HandsTab({ deck, meta }: Props) {
   const maxProb = sim
     ? Math.max(...sim.landDistribution, 0.0001)
     : 0.0001;
+
+  // ---- Mulligan (regla de Londres) --------------------------------------
+  // P(quedarte con una mano jugable) tras 0..3 mulligans. Memoizado para no
+  // recomputar el Monte-Carlo en cada render; sólo depende del mazo, la meta
+  // y play/draw (que el motor ignora para la decisión de keep, pero lo pasamos
+  // para mantener paridad con el resto del tab).
+  const mull = useMemo(
+    () =>
+      mulliganAnalytics(deck, meta, {
+        trials: 3000,
+        maxMulligans: 3,
+        onThePlay,
+      }),
+    [deck, meta, onThePlay],
+  );
+  const mullMax = Math.max(...mull.keepableByMulligans, 0.0001);
 
   // ---- SECCIÓN 1: Probabilidad de color por turno ------------------------
   const cmdColors = useMemo(() => commanderColors(deck, meta), [deck, meta]);
@@ -481,6 +498,82 @@ export function HandsTab({ deck, meta }: Props) {
           </div>
         </div>
       )}
+
+      {/* ================= Mulligan (regla de Londres) ===================== */}
+      <div className="group group--info">
+        <div className="group__header">
+          <h3 className="group__title">Mulligan (regla de Londres)</h3>
+        </div>
+
+        <InfoPanel title="¿Cómo funciona el mulligan de Londres?">
+          <p>
+            Si tu mano de apertura no te sirve, hacés <strong>mulligan</strong>:
+            devolvés las 7 cartas al mazo, barajás y{" "}
+            <strong>robás 7 nuevas</strong>. La diferencia es que, por cada
+            mulligan que hiciste, después ponés esa cantidad de cartas{" "}
+            <strong>al fondo</strong> del mazo (1 mulligan = 1 carta al fondo, 2
+            = 2, etc.). Así podés buscar una mejor mano, pero cada intento te
+            deja con menos cartas para arrancar.
+          </p>
+          <p>
+            Acá una mano cuenta como <strong>«jugable»</strong> si tiene entre{" "}
+            <strong>2 y 5 tierras</strong> — la misma heurística que usa el
+            resto del tab. Este análisis simula miles de secuencias de mulligan
+            y mide con qué frecuencia terminás con una mano jugable tras 0, 1, 2
+            o 3 mulligans.
+          </p>
+        </InfoPanel>
+
+        <p className="readout">
+          Con la primera mano tenés{" "}
+          <strong>{pct(mull.keepableByMulligans[0])}</strong> de quedarte
+          jugable; si mulligeás hasta 2 veces, sube a{" "}
+          <strong>{pct(mull.keepableByMulligans[2])}</strong>. Tu chance de
+          tener que mulliganear al menos una vez es{" "}
+          <strong>{pct(mull.mulliganRate)}</strong>.
+        </p>
+
+        <div
+          className="hands__mull-steps"
+          role="img"
+          aria-label="Probabilidad de quedar con mano jugable según cantidad de mulligans"
+        >
+          {mull.keepableByMulligans.map((p, k) => {
+            const best = k === mull.keepableByMulligans.length - 1;
+            const prev = k > 0 ? mull.keepableByMulligans[k - 1] : null;
+            const delta = prev !== null ? p - prev : null;
+            return (
+              <div className="hands__mull-step" key={k}>
+                <div className="hands__mull-track">
+                  <div
+                    className={`hands__mull-bar${best ? " is-best" : ""}`}
+                    style={{ height: `${(p / mullMax) * 100}%` }}
+                    title={`Tras ${k} mulligan${k === 1 ? "" : "s"}: ${(
+                      p * 100
+                    ).toFixed(1)}%`}
+                  >
+                    <span className="hands__mull-val">{pct(p)}</span>
+                    {delta !== null && delta > 0.0005 && (
+                      <span className="hands__mull-delta">
+                        +{(delta * 100).toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span className="hands__mull-label">
+                  {k === 0 ? "mano inicial" : `${k} mull.`}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="hands__hist-caption">
+          P(quedarte con una mano jugable de 2–5 tierras) según cuántos
+          mulligans te permitas. Sube porque cada mulligan es otra chance de
+          encontrar una mano jugable; la última barra (dorada) es el techo con
+          hasta {mull.maxMulligans} mulligans.
+        </p>
+      </div>
 
       {/* Card picker */}
       <div className="group group--sub">

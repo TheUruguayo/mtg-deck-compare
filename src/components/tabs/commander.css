@@ -1,0 +1,330 @@
+/* ==========================================================================
+   Commander tab — layout for the EDH command-zone analysis.
+   Uses the shared "Elegant Dark" tokens (--accent, --info, --danger, etc.).
+   ========================================================================== */
+
+.cmdr {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.cmdr-partners {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.cmdr-partners strong {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------- Block ------ */
+.cmdr-block {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* ------------------------------------------------------------- Header ----- */
+.cmdr-head {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.cmdr-head__art {
+  width: 150px;
+}
+
+.cmdr-head__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cmdr-head__name {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.cmdr-head__cost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cmdr-head__cmc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.cmdr-head__colors {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.cmdr-head__colors strong {
+  color: var(--text);
+}
+
+.cmdr-head__warn {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+/* ------------------------------------------------------------ Mana pips --- */
+.cmdr-cost {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.cmdr-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.cmdr-pip--generic {
+  background: #cfc9bd;
+  color: #1a1600;
+}
+
+/* ------------------------------------------------------------- Section ---- */
+.cmdr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmdr-section__title {
+  font-family: var(--font-head);
+  font-size: 1.12rem;
+  font-weight: 600;
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.cmdr-section__title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 36px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.cmdr-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------------------- Chart ----- */
+.cmdr-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 130px;
+  padding: 8px 4px 0;
+}
+
+.cmdr-chart__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.cmdr-chart__track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.cmdr-chart__bar {
+  width: 100%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: linear-gradient(180deg, var(--accent), rgba(201, 162, 39, 0.5));
+  transition: height 300ms ease;
+  min-height: 2px;
+}
+
+.cmdr-chart__x {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* -------------------------------------------------------------- Table ----- */
+.cmdr-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cmdr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 320px;
+}
+
+.cmdr-table th,
+.cmdr-table td {
+  padding: 8px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.cmdr-table th:first-child,
+.cmdr-table td:first-child {
+  text-align: left;
+}
+
+.cmdr-table thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.82rem;
+  background: var(--bg-elev);
+}
+
+.cmdr-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cmdr-verdict--good {
+  color: #6ede8a;
+  font-weight: 700;
+}
+
+.cmdr-verdict--meh {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.cmdr-verdict--bad {
+  color: var(--danger);
+}
+
+/* ------------------------------------------------------------ Ability ----- */
+.cmdr-ability {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmdr-ability__lead {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.cmdr-ability__lead strong {
+  color: var(--text);
+}
+
+.cmdr-ability__lead code,
+.cmdr-ability p code {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.88em;
+}
+
+.cmdr-ability__effect {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.cmdr-ability__effect strong {
+  color: var(--text);
+}
+
+.cmdr-tag {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.cmdr-tag--doubler {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+
+.cmdr-tag--activated {
+  color: var(--info);
+  background: var(--info-soft);
+  border: 1px solid var(--info);
+}
+
+.cmdr-empty-ability {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.6;
+}
+
+/* ---------------------------------------------------------- Responsive ---- */
+@media (max-width: 560px) {
+  .cmdr-head {
+    grid-template-columns: 110px 1fr;
+    gap: 14px;
+  }
+
+  .cmdr-head__art {
+    width: 110px;
+  }
+
+  .cmdr-head__name {
+    font-size: 1.25rem;
+  }
+
+  .cmdr-chart {
+    height: 110px;
+    gap: 5px;
+  }
+
+  .cmdr-pip {
+    width: 21px;
+    height: 21px;
+    font-size: 0.72rem;
+  }
+}

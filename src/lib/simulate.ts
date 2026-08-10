@@ -6,7 +6,15 @@
 // (defaults to Math.random) so tests can seed it for determinism.
 
 import type { Deck, ScryfallCard } from "../types";
-import { expandLibrary, cardMeta, isLand, type LibraryCard } from "./deck";
+import {
+  expandLibrary,
+  librarySize,
+  copiesOf,
+  cardMeta,
+  isLand,
+  type LibraryCard,
+} from "./deck";
+import { hypergeometricAtLeast } from "./probability";
 
 /**
  * Fisher–Yates shuffle. Returns a NEW array; the input is left untouched.
@@ -206,38 +214,123 @@ export function simulateMany(
 }
 
 export interface ProbCardOpts {
+  /**
+   * Ignored. Retained only for backward-compatible call sites — the result is
+   * now computed exactly (not via Monte-Carlo), so trial count is irrelevant.
+   */
   trials?: number;
   handSize?: number;
+  /**
+   * Ignored. The exact computation is deterministic, so no rng is consulted.
+   * Retained for signature compatibility with older Monte-Carlo callers.
+   */
   rng?: () => number;
 }
 
 /**
- * Monte-Carlo estimate of P(the named card (by normalized key) appears in the
- * opening hand). A quick estimate; the exact hypergeometric math lives in the
- * probability tab.
+ * EXACT probability that at least one copy of the target card (by normalized
+ * key) appears in the opening hand, via the hypergeometric distribution:
+ *   P(>=1) = hypergeometricAtLeast(librarySize, copiesOf(target), handSize, 1)
+ *
+ * The command zone is excluded from the library by `librarySize`/`copiesOf`.
+ * `opts.handSize` is honored (default 7). `opts.trials` and `opts.rng` are
+ * accepted for signature compatibility but ignored — this is no longer a
+ * Monte-Carlo estimate.
  */
 export function probCardInOpening(
   deck: Deck,
   targetKey: string,
   opts: ProbCardOpts = {},
 ): number {
-  const trials = opts.trials ?? 2000;
   const handSize = opts.handSize ?? 7;
+  const N = librarySize(deck);
+  if (N === 0) return 0;
+  const K = copiesOf(deck, targetKey);
+  return hypergeometricAtLeast(N, K, handSize, 1);
+}
+
+/** Aggregate result of a London-mulligan Monte-Carlo run. */
+export interface MulliganSummary {
+  maxMulligans: number;
+  /** index k = P(ending with a keepable hand allowed after k mulligans), k=0..maxMulligans */
+  keepableByMulligans: number[];
+  /** P(you have to mulligan at least once) */
+  mulliganRate: number;
+}
+
+export interface MulliganOpts {
+  trials?: number;
+  handSize?: number;
+  maxMulligans?: number;
+  onThePlay?: boolean;
+  rng?: () => number;
+}
+
+/**
+ * London-mulligan analytics via Monte-Carlo.
+ *
+ * Under the London rule you always draw a fresh full hand (`handSize`, default
+ * 7) on every mulligan; after keeping you'd bottom `k` cards, but that choice
+ * does not affect the keep/mulligan decision, so each redraw is a clean
+ * `handSize`-card draw. A hand is "keepable" when its land count lands in
+ * [2, 5] — the same criterion `simulateMany` uses for `keepablePct`.
+ *
+ * `keepableByMulligans[k]` = fraction of trials that reached a keepable hand
+ * within `k` mulligans (i.e. by the (k+1)th draw). It is monotonic
+ * non-decreasing in `k`. `mulliganRate = 1 - keepableByMulligans[0]`.
+ *
+ * `onThePlay` is accepted for signature parity with the rest of the engine;
+ * the London keep/mulligan decision does not depend on play/draw, so it does
+ * not affect the result.
+ */
+export function mulliganAnalytics(
+  deck: Deck,
+  meta: Map<string, ScryfallCard>,
+  opts: MulliganOpts = {},
+): MulliganSummary {
+  const trials = opts.trials ?? 3000;
+  const handSize = opts.handSize ?? 7;
+  const maxMulligans = opts.maxMulligans ?? 3;
   const rng = opts.rng ?? Math.random;
+  void opts.onThePlay;
 
   const library = expandLibrary(deck);
-  if (library.length === 0) return 0;
 
-  let hits = 0;
-  for (let t = 0; t < trials; t++) {
-    const shuffled = shuffle(library, rng);
+  // Cache land-ness per copy key to avoid repeated meta lookups.
+  const landByKey = new Map<string, boolean>();
+  const landAt = (card: LibraryCard): boolean => {
+    const cached = landByKey.get(card.key);
+    if (cached !== undefined) return cached;
+    const v = isLand(cardMeta(card.name, meta));
+    landByKey.set(card.key, v);
+    return v;
+  };
+
+  const isKeepable = (shuffled: LibraryCard[]): boolean => {
     const n = Math.min(handSize, shuffled.length);
-    for (let i = 0; i < n; i++) {
-      if (shuffled[i].key === targetKey) {
-        hits++;
+    let lands = 0;
+    for (let i = 0; i < n; i++) if (landAt(shuffled[i])) lands++;
+    return lands >= 2 && lands <= 5;
+  };
+
+  // keptWithin[k] counts trials whose FIRST keepable draw happened by the
+  // (k+1)th draw (i.e. within k mulligans).
+  const keptWithin = new Array<number>(maxMulligans + 1).fill(0);
+
+  for (let t = 0; t < trials; t++) {
+    // Draw up to (maxMulligans + 1) fresh 7-card hands; stop at the first keep.
+    for (let k = 0; k <= maxMulligans; k++) {
+      const shuffled = shuffle(library, rng);
+      if (isKeepable(shuffled)) {
+        // Keepable by k mulligans -> also keepable for every k' >= k.
+        for (let j = k; j <= maxMulligans; j++) keptWithin[j]++;
         break;
       }
     }
   }
-  return hits / trials;
+
+  const keepableByMulligans = keptWithin.map((c) => c / trials);
+  const mulliganRate = 1 - keepableByMulligans[0];
+
+  return { maxMulligans, keepableByMulligans, mulliganRate };
 }

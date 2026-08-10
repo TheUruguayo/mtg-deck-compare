@@ -9,6 +9,8 @@ interface DeckStripProps {
   onSelect: (id: string) => void;
   /** Reorder decks by moving the deck at `from` to index `to`. */
   onReorder: (from: number, to: number) => void;
+  /** Make a deck the "principal" (move to front) — touch-friendly alt to drag. */
+  onMakeMain: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
@@ -22,6 +24,7 @@ export function DeckStrip({
   selectedId,
   onSelect,
   onReorder,
+  onMakeMain,
   onRemove,
 }: DeckStripProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -115,13 +118,25 @@ export function DeckStrip({
                   {deck.cards.length === 1 ? "carta" : "cartas"}
                 </span>
               </div>
+              {!isMain && (
+                <button
+                  type="button"
+                  className="deck-card__make-main"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMakeMain(deck.id);
+                  }}
+                >
+                  Hacer principal
+                </button>
+              )}
             </article>
           );
         })}
       </div>
       <p className="deck-strip__hint">
-        Clic en un mazo para analizarlo · arrastralo al frente para volverlo el
-        principal (comparación).
+        Clic en un mazo para analizarlo · "Hacer principal" (o arrastralo al
+        frente) para usarlo de base en la comparación.
       </p>
     </section>
   );

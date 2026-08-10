@@ -10,7 +10,9 @@ import {
   singletonViolations,
   type ColorLetter,
 } from "../../lib/manacurve";
-import { summarizeTags, type Tag } from "../../lib/tags";
+import { summarizeTags, type Tag, ALL_RAMP_KINDS, type RampKind } from "../../lib/tags";
+import { castabilityByTurn } from "../../lib/manamodel";
+import { manaBaseHealth } from "../../lib/karsten";
 import { InfoPanel } from "../InfoPanel";
 import "./composition.css";
 
@@ -68,6 +70,32 @@ const TAG_ES: Record<Tag, string> = {
   land: "Tierras",
 };
 
+const RAMP_ES: Record<RampKind, string> = {
+  dork: "Criatura de maná (dork)",
+  rock: "Roca de maná (rock)",
+  land: "Ramp de tierra (land)",
+  ritual: "Ritual (un solo uso)",
+  reducer: "Reductor de costo",
+};
+
+// Castability heatmap axes: rows = spell cost 1..6, columns = turn 1..8.
+const CAST_COSTS = [1, 2, 3, 4, 5, 6] as const;
+// The cost we anchor the readout on (a common curve-topper in EDH).
+const READOUT_COST = 3;
+const READOUT_TARGET = 0.9;
+
+const KARSTEN_STATUS_ES: Record<"ok" | "low" | "veryLow", string> = {
+  ok: "OK",
+  low: "Justo",
+  veryLow: "Faltan fuentes",
+};
+
+/** Gold-tinted background whose opacity tracks a probability in [0, 1]. */
+function heatBg(p: number): string {
+  if (p <= 0) return "transparent";
+  return `rgba(201, 162, 39, ${(0.12 + 0.83 * p).toFixed(3)})`;
+}
+
 function money(n: number): string {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -80,6 +108,33 @@ export function CompositionTab({ deck, meta }: Props) {
   const tagSummary = useMemo(() => summarizeTags(deck, meta), [deck, meta]);
   const singletonBreaks = useMemo(() => singletonViolations(deck), [deck]);
   const ciViolations = useMemo(() => colorIdentityViolations(deck, meta), [deck, meta]);
+
+  const castability = useMemo(
+    () => castabilityByTurn(deck, meta, { maxTurn: 8 }),
+    [deck, meta],
+  );
+  const manaHealth = useMemo(() => manaBaseHealth(deck, meta), [deck, meta]);
+
+  // Readout: first turn where you can pay a cost-READOUT_COST spell >= target of
+  // the time. If it never reaches the target, report the best (last) turn.
+  const castReadout = useMemo(() => {
+    for (const pt of castability) {
+      const p = pt.byCmc[READOUT_COST] ?? 0;
+      if (p >= READOUT_TARGET) {
+        return { turn: pt.turn, pct: Math.round(p * 100), reached: true };
+      }
+    }
+    const last = castability[castability.length - 1];
+    const p = last?.byCmc[READOUT_COST] ?? 0;
+    return { turn: last?.turn ?? 0, pct: Math.round(p * 100), reached: false };
+  }, [castability]);
+
+  const rampByKind = tagSummary.rampByKind;
+  const rampTotal = useMemo(
+    () => ALL_RAMP_KINDS.reduce((sum, k) => sum + rampByKind[k], 0),
+    [rampByKind],
+  );
+  const maxRampKind = Math.max(1, ...ALL_RAMP_KINDS.map((k) => rampByKind[k]));
 
   const hasCommanders = (deck.commanders?.length ?? 0) > 0;
   const typeTotal = types.reduce((sum, t) => sum + t.count, 0);
@@ -390,6 +445,174 @@ export function CompositionTab({ deck, meta }: Props) {
           )}
         </section>
       )}
+
+      {/* Castability by turn */}
+      <section className="group comp-section comp-section--cast">
+        <div className="group__header">
+          <h3 className="group__title">Castabilidad por turno</h3>
+        </div>
+        <p className="comp-help">
+          <strong>¿Podés pagar tu curva?</strong> Cada celda es la probabilidad de
+          tener suficiente maná para jugar un hechizo de ese <strong>coste</strong>{" "}
+          (filas) en ese <strong>turno</strong> (columnas). No cuenta solo tierras:
+          también suma tu aceleración (<strong>rocas, dorks y ramp de tierra</strong>),
+          así que refleja el maná real que vas a tener disponible.
+        </p>
+        {metaReady ? (
+          <>
+            <p className="readout">
+              {castReadout.reached ? (
+                <>
+                  A partir del <strong>turno {castReadout.turn}</strong> podés pagar
+                  tus hechizos de <strong>coste {READOUT_COST}</strong> el{" "}
+                  <strong>~{castReadout.pct}%</strong> de las veces.
+                </>
+              ) : (
+                <>
+                  Ni al <strong>turno {castReadout.turn}</strong> llegás a pagar tus
+                  hechizos de <strong>coste {READOUT_COST}</strong> de forma
+                  consistente: solo el <strong>~{castReadout.pct}%</strong> de las
+                  veces. Te falta aceleración o fuentes de maná.
+                </>
+              )}
+            </p>
+            <div className="cast__scroll">
+              <table className="cast">
+                <thead>
+                  <tr>
+                    <th className="cast__corner" scope="col">
+                      coste ↓ / turno →
+                    </th>
+                    {castability.map((pt) => (
+                      <th className="cast__colhead" scope="col" key={pt.turn}>
+                        {pt.turn}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {CAST_COSTS.map((cost) => (
+                    <tr key={cost}>
+                      <th className="cast__rowhead" scope="row">
+                        {cost}
+                      </th>
+                      {castability.map((pt) => {
+                        const p = pt.byCmc[cost] ?? 0;
+                        const pct = Math.round(p * 100);
+                        return (
+                          <td
+                            key={pt.turn}
+                            className="cast__cell"
+                            style={{
+                              background: heatBg(p),
+                              color: p > 0.55 ? "#10121a" : "var(--text-muted)",
+                            }}
+                            title={`Coste ${cost} en el turno ${pt.turn}: ${pct}%`}
+                          >
+                            {p > 0 ? pct : "·"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p className="comp-empty">
+            Calculando castabilidad… (esperando los datos de las cartas).
+          </p>
+        )}
+      </section>
+
+      {/* Ramp breakdown */}
+      <section className="group group--info comp-section comp-section--ramp">
+        <div className="group__header">
+          <h3 className="group__title">Desglose de ramp</h3>
+          {rampTotal > 0 && (
+            <span className="comp-note">{rampTotal} cartas de aceleración</span>
+          )}
+        </div>
+        <p className="comp-help">
+          De qué tipo es tu aceleración. No todas las fuentes de maná son iguales:{" "}
+          <strong>los dorks mueren a las barridas</strong>, mientras que{" "}
+          <strong>rocas y ramp de tierra son más estables</strong> (los rituales dan
+          maná una sola vez).
+        </p>
+        {rampTotal > 0 ? (
+          <ul className="ramp">
+            {ALL_RAMP_KINDS.filter((k) => rampByKind[k] > 0).map((kind) => {
+              const count = rampByKind[kind];
+              return (
+                <li className="ramp__row" key={kind}>
+                  <span className="ramp__name">{RAMP_ES[kind]}</span>
+                  <span className="ramp__track">
+                    <span
+                      className="ramp__fill"
+                      style={{ width: `${(count / maxRampKind) * 100}%` }}
+                    />
+                  </span>
+                  <span className="ramp__val">{count}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="comp-empty">
+            Sin ramp detectado{metaReady ? "" : " (esperando datos de cartas)"}.
+          </p>
+        )}
+      </section>
+
+      {/* Karsten mana base */}
+      <section className="group group--gold comp-section comp-section--karsten">
+        <div className="group__header">
+          <h3 className="group__title">Base de maná (Karsten)</h3>
+        </div>
+        <p className="comp-help">
+          Guía de <strong>Frank Karsten</strong>: cuántas fuentes de cada color
+          necesitás para castear tus hechizos <strong>en curva</strong> (en el turno
+          en que querés jugarlos). Comparamos las fuentes que tenés contra las
+          recomendadas por color.
+        </p>
+        {manaHealth.length > 0 ? (
+          <ul className="karsten">
+            {manaHealth.map((h) => (
+              <li className="karsten__row" key={h.color}>
+                <span
+                  className="karsten__swatch"
+                  style={{ background: COLOR_HEX[h.color] }}
+                  title={COLOR_LABEL[h.color]}
+                >
+                  {h.color}
+                </span>
+                <span className="karsten__text">
+                  tenés <strong>{h.have}</strong> / necesitás ~
+                  <strong>{h.need}</strong>{" "}
+                  {h.delta < 0 ? (
+                    <span className="karsten__gap">→ faltan {Math.abs(h.delta)}</span>
+                  ) : (
+                    <span className="karsten__ok-txt">→ al día</span>
+                  )}
+                </span>
+                <span
+                  className={`karsten__light karsten__light--${h.status}`}
+                  title={KARSTEN_STATUS_ES[h.status]}
+                >
+                  {KARSTEN_STATUS_ES[h.status]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="comp-empty">
+            {metaReady
+              ? "Cargá un comandante o cartas con costo de color para ver la guía."
+              : "Calculando base de maná… (esperando los datos de las cartas)."}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

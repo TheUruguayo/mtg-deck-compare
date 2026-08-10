@@ -9,8 +9,21 @@ import {
   singletonViolations,
   type ColorLetter,
 } from "../../lib/manacurve";
-import { summarizeTags, type Tag } from "../../lib/tags";
-import { simulateMany } from "../../lib/simulate";
+import {
+  summarizeTags,
+  type Tag,
+  type RampKind,
+  ALL_RAMP_KINDS,
+} from "../../lib/tags";
+import { simulateMany, mulliganAnalytics } from "../../lib/simulate";
+import { castabilityByTurn } from "../../lib/manamodel";
+import {
+  detectArchetype,
+  templateRatios,
+  type Archetype,
+} from "../../lib/archetype";
+import { manaBaseHealth } from "../../lib/karsten";
+import { analyzeCommander } from "../../lib/commander";
 import { cardMeta } from "../../lib/deck";
 import {
   commanderColors,
@@ -70,6 +83,37 @@ const PROMPT_TAGS: Tag[] = [
   "protection",
 ];
 
+const ARCHETYPE_ES: Record<Archetype, string> = {
+  aggro: "Agresivo (aggro)",
+  midrange: "Midrange (equilibrado)",
+  control: "Control",
+  combo: "Combo",
+  tokens: "Tokens (enjambre)",
+  ramp: "Ramp (aceleración)",
+};
+
+const RAMP_KIND_ES: Record<RampKind, string> = {
+  dork: "Dorks (criaturas de maná)",
+  rock: "Rocks (artefactos de maná)",
+  land: "Ramp de tierras",
+  ritual: "Rituales",
+  reducer: "Reductores de coste",
+};
+
+/** Human status label for a Command-Zone template ratio. */
+const RATIO_STATUS_ES: Record<"ok" | "low" | "high", string> = {
+  ok: "ok",
+  low: "bajo",
+  high: "alto",
+};
+
+/** Human status label for Karsten mana-base health. */
+const KARSTEN_STATUS_ES: Record<"ok" | "low" | "veryLow", string> = {
+  ok: "ok",
+  low: "bajo",
+  veryLow: "muy bajo",
+};
+
 type Tone = "ok" | "warn" | "neutral";
 interface Verdict {
   tone: Tone;
@@ -103,6 +147,20 @@ interface PromptInput {
   availability: ReturnType<typeof colorAvailability>;
   sim: ReturnType<typeof simulateMany>;
   tagSummary: ReturnType<typeof summarizeTags>;
+  archetype: ReturnType<typeof detectArchetype>;
+  ratios: ReturnType<typeof templateRatios>;
+  manaHealth: ReturnType<typeof manaBaseHealth>;
+  commanders: ReturnType<typeof analyzeCommander>;
+  castability: ReturnType<typeof castabilityByTurn>;
+  mulligan: ReturnType<typeof mulliganAnalytics>;
+}
+
+/** Format a commander's colored-pip map as e.g. "U×1, G×1". */
+function pipsText(pips: Partial<Record<Color, number>>): string {
+  const parts = (Object.keys(COLOR_ES) as Color[])
+    .filter((c) => (pips[c] ?? 0) > 0)
+    .map((c) => `${c}×${pips[c]}`);
+  return parts.length > 0 ? parts.join(", ") : "sin pips de color";
 }
 
 export function buildPrompt(input: PromptInput): string {
@@ -117,6 +175,12 @@ export function buildPrompt(input: PromptInput): string {
     availability,
     sim,
     tagSummary,
+    archetype,
+    ratios,
+    manaHealth,
+    commanders,
+    castability,
+    mulligan,
   } = input;
 
   const commanderNames =
@@ -203,6 +267,90 @@ export function buildPrompt(input: PromptInput): string {
   L.push(`- Robo estimado total: ~${tagSummary.totalDraw} cartas`);
   L.push("");
 
+  // --- Arquetipo --------------------------------------------------------------
+  L.push("## Arquetipo detectado (heurística)");
+  L.push(
+    `- Arquetipo: ${ARCHETYPE_ES[archetype.archetype]} (confianza ${pct(
+      archetype.confidence,
+    )})`,
+  );
+  if (archetype.reasons.length > 0) {
+    L.push("- Razones:");
+    for (const r of archetype.reasons) L.push(`  - ${r}`);
+  }
+  L.push("");
+
+  // --- Template (Command Zone) -----------------------------------------------
+  L.push("## Template Command Zone (have vs objetivo)");
+  L.push("(pilares recomendados para un mazo EDH de 99 cartas)");
+  for (const row of ratios) {
+    L.push(
+      `- ${row.label}: ${row.have} / objetivo ${row.target} [${
+        RATIO_STATUS_ES[row.status]
+      }]`,
+    );
+  }
+  L.push("");
+
+  // --- Base de maná por color (Karsten) --------------------------------------
+  if (manaHealth.length > 0) {
+    L.push("## Base de maná por color (estilo Karsten)");
+    L.push(
+      "(have = fuentes que tenés; need = fuentes recomendadas; delta = have - need)",
+    );
+    for (const h of manaHealth) {
+      L.push(
+        `- ${h.color} (${COLOR_ES[h.color]}): have ${h.have} / need ${h.need} / delta ${
+          h.delta >= 0 ? "+" : ""
+        }${h.delta} [${KARSTEN_STATUS_ES[h.status]}] (${h.pips} pips en el mazo)`,
+      );
+    }
+    L.push("");
+  }
+
+  // --- Desglose de ramp por tipo ---------------------------------------------
+  L.push("## Desglose de ramp (por tipo)");
+  for (const kind of ALL_RAMP_KINDS) {
+    L.push(`- ${RAMP_KIND_ES[kind]}: ${tagSummary.rampByKind[kind]}`);
+  }
+  L.push("");
+
+  // --- Comandante(s) ----------------------------------------------------------
+  if (commanders.length > 0) {
+    L.push("## Comandante(s) — perfil");
+    for (const c of commanders) {
+      L.push(`- ${c.name} (MV ${c.cmc}, pips: ${pipsText(c.pips)})`);
+      if (c.isManaDoubler) {
+        L.push(`  - Duplicador de maná (+${c.doublerBonus} por fuente)`);
+      }
+      if (c.activated) {
+        L.push(
+          `  - Habilidad activada: ${c.activated.costText} (MV ${c.activated.manaCost}) → ${c.activated.effect}`,
+        );
+      }
+    }
+    L.push("");
+  }
+
+  // --- Castabilidad por turno -------------------------------------------------
+  L.push("## Castabilidad por turno (Monte-Carlo, on the play)");
+  L.push("(P de tener maná suficiente para pagar un coste dado, en su turno objetivo)");
+  for (const cost of [2, 3, 4]) {
+    const point = castability.find((p) => p.turn === cost);
+    const prob = point?.byCmc[cost] ?? 0;
+    L.push(`- Coste ${cost} al turno ${cost}: ${pct(prob)}`);
+  }
+  L.push("");
+
+  // --- Mulligan ---------------------------------------------------------------
+  L.push("## Mulligan (regla de Londres, mano jugable = 2–5 tierras)");
+  const keep = mulligan.keepableByMulligans;
+  L.push(`- P(jugable) al primer intento (0 mulligans): ${pct(keep[0] ?? 0)}`);
+  L.push(`- P(jugable) tras 1 mulligan: ${pct(keep[1] ?? 0)}`);
+  L.push(`- P(jugable) tras 2 mulligans: ${pct(keep[2] ?? 0)}`);
+  L.push(`- Tasa de mulligan (al menos 1): ${pct(mulligan.mulliganRate)}`);
+  L.push("");
+
   // --- Listas por categoría (opcional) ---------------------------------------
   L.push("## Cartas por categoría (para que sepas qué hay)");
   for (const tag of PROMPT_TAGS) {
@@ -246,6 +394,26 @@ export function ReportTab({ deck, meta }: Props) {
     [deck, meta],
   );
   const singletonBreaks = useMemo(() => singletonViolations(deck), [deck]);
+
+  // New engine signals.
+  const archetype = useMemo(() => detectArchetype(deck, meta), [deck, meta]);
+  const ratios = useMemo(() => templateRatios(deck, meta), [deck, meta]);
+  const manaHealth = useMemo(() => manaBaseHealth(deck, meta), [deck, meta]);
+  const commanders = useMemo(() => analyzeCommander(deck, meta), [deck, meta]);
+  const castability = useMemo(
+    () =>
+      castabilityByTurn(deck, meta, { maxTurn: 6, onThePlay: true, trials: 1500 }),
+    [deck, meta],
+  );
+  const mulligan = useMemo(
+    () =>
+      mulliganAnalytics(deck, meta, {
+        trials: 3000,
+        maxMulligans: 2,
+        onThePlay: true,
+      }),
+    [deck, meta],
+  );
 
   const metaReady = s.lands + s.nonlands > 0;
 
@@ -347,6 +515,74 @@ export function ReportTab({ deck, meta }: Props) {
       }
     }
 
+    // ---- New engine signals (only once metadata is meaningfully loaded) ----
+    if (metaReady) {
+      // Arquetipo detectado
+      out.push({
+        tone: "neutral",
+        label: `Arquetipo: ${ARCHETYPE_ES[archetype.archetype]} (conf ${pct(
+          archetype.confidence,
+        )})`,
+        detail: archetype.reasons[0],
+      });
+
+      // Ratios del template (ramp / robo / interacción / tierras)
+      for (const row of ratios) {
+        const tone: Tone =
+          row.status === "ok" ? "ok" : row.status === "low" ? "warn" : "neutral";
+        out.push({
+          tone,
+          label: `Template · ${row.label}: ${row.have} (obj. ${row.target})`,
+          detail: `estado ${RATIO_STATUS_ES[row.status]}`,
+        });
+      }
+
+      // Base de maná Karsten — colores con déficit (o un ok global)
+      const short = manaHealth.filter((h) => h.status !== "ok");
+      if (short.length > 0) {
+        for (const h of short) {
+          out.push({
+            tone: "warn",
+            label: `Maná ${COLOR_ES[h.color]} corto (${h.have}/${h.need} fuentes)`,
+            detail: `déficit ${h.delta} — ${KARSTEN_STATUS_ES[h.status]} (Karsten)`,
+          });
+        }
+      } else if (manaHealth.length > 0) {
+        out.push({
+          tone: "ok",
+          label: "Base de maná ok (Karsten)",
+          detail: "todos los colores con fuentes suficientes",
+        });
+      }
+
+      // Comandante: duplicador y/o habilidad activada
+      for (const c of commanders) {
+        if (c.isManaDoubler) {
+          out.push({
+            tone: "ok",
+            label: `${c.name} duplica maná (+${c.doublerBonus})`,
+            detail: "aprovechá fuentes de maná no-tierra",
+          });
+        }
+        if (c.activated) {
+          out.push({
+            tone: "neutral",
+            label: `${c.name}: habilidad activada`,
+            detail: `${c.activated.costText} (MV ${c.activated.manaCost})`,
+          });
+        }
+      }
+
+      // Mano jugable tras mulligans
+      const keep0 = mulligan.keepableByMulligans[0] ?? 0;
+      const keep2 = mulligan.keepableByMulligans[2] ?? 0;
+      out.push({
+        tone: keep0 < 0.6 ? "warn" : "ok",
+        label: `Mano jugable ${pct(keep0)} al primer intento`,
+        detail: `sube a ${pct(keep2)} tras 2 mulligans`,
+      });
+    }
+
     // Legalidad
     const violations = ciViolations.length + singletonBreaks.length;
     if (violations > 0) {
@@ -372,6 +608,11 @@ export function ReportTab({ deck, meta }: Props) {
     singletonBreaks,
     deck.commanders,
     metaReady,
+    archetype,
+    ratios,
+    manaHealth,
+    commanders,
+    mulligan,
   ]);
 
   // ---- Prompt (memoized) ----------------------------------------------------
@@ -388,8 +629,31 @@ export function ReportTab({ deck, meta }: Props) {
         availability,
         sim,
         tagSummary,
+        archetype,
+        ratios,
+        manaHealth,
+        commanders,
+        castability,
+        mulligan,
       }),
-    [deck, meta, s, curve, types, pips, cmdColors, availability, sim, tagSummary],
+    [
+      deck,
+      meta,
+      s,
+      curve,
+      types,
+      pips,
+      cmdColors,
+      availability,
+      sim,
+      tagSummary,
+      archetype,
+      ratios,
+      manaHealth,
+      commanders,
+      castability,
+      mulligan,
+    ],
   );
 
   // ---- Copy handling --------------------------------------------------------
@@ -500,8 +764,9 @@ export function ReportTab({ deck, meta }: Props) {
         </div>
         <p className="report-help">
           Texto listo para pegar en ChatGPT, Claude, Gemini o cualquier IA. Incluye
-          datos del mazo, curva, colores, simulación de manos, categorías y la lista
-          completa.
+          datos del mazo, curva, colores, arquetipo, template Command Zone, base de
+          maná (Karsten), perfil del comandante, castabilidad por turno, simulación
+          de manos, mulligan, categorías y la lista completa.
         </p>
         <textarea
           ref={textareaRef}

@@ -6,7 +6,10 @@ import {
   handStats,
   simulateMany,
   probCardInOpening,
+  mulliganAnalytics,
 } from "./simulate";
+import { hypergeometricAtLeast } from "./probability";
+import { librarySize, copiesOf } from "./deck";
 import { normalizeName } from "./normalize";
 
 // --- seeded RNG (mulberry32) for deterministic tests -----------------------
@@ -177,34 +180,144 @@ describe("simulateMany", () => {
 });
 
 describe("probCardInOpening", () => {
-  it("matches the hand-computed hypergeometric within tolerance", () => {
-    // Single copy of a card in a 100-card library, opening 7.
-    // P(in opening 7) = 1 - C(99,7)/C(100,7) = 7/100 = 0.07
-    const deck = makeDeck();
-    const rng = mulberry32(2024);
-    // Llanowar Elves has 30 copies; use a deck with a unique 1-of for the math.
+  it("EQUALS the exact hypergeometric (single 1-of in a 99-card library)", () => {
+    // 1 copy in a 99-card library, opening 7 -> 7/99 ≈ 0.070707...
     const singleDeck: Deck = {
-      ...deck,
+      id: "single",
+      name: "Single",
+      source: "manual",
       cards: [
         { name: "Forest", count: 40 },
-        { name: "Grizzly Bears", count: 59 },
+        { name: "Grizzly Bears", count: 58 },
         { name: "Sol Ring", count: 1 },
       ],
+      commanders: [{ name: "Omnath, Locus of Mana", count: 1 }],
     };
-    const p = probCardInOpening(singleDeck, normalizeName("Sol Ring"), {
-      trials: 20000,
-      rng,
+    const key = normalizeName("Sol Ring");
+    expect(librarySize(singleDeck)).toBe(99);
+    const expected = hypergeometricAtLeast(99, 1, 7, 1);
+    // Exact match — no Monte-Carlo tolerance.
+    expect(probCardInOpening(singleDeck, key)).toBe(expected);
+    expect(expected).toBeCloseTo(0.0707, 4);
+  });
+
+  it("equals hypergeometricAtLeast for the general fixture deck (honors handSize)", () => {
+    const deck = makeDeck();
+    const key = normalizeName("Llanowar Elves");
+    const N = librarySize(deck);
+    const K = copiesOf(deck, key);
+    for (const handSize of [1, 5, 7, 10]) {
+      expect(probCardInOpening(deck, key, { handSize })).toBe(
+        hypergeometricAtLeast(N, K, handSize, 1),
+      );
+    }
+  });
+
+  it("ignores trials/rng (result is deterministic and exact)", () => {
+    const deck = makeDeck();
+    const key = normalizeName("Forest");
+    const a = probCardInOpening(deck, key, {
+      trials: 1,
+      rng: mulberry32(1),
     });
-    expect(p).toBeGreaterThan(0.05);
-    expect(p).toBeLessThan(0.09);
+    const b = probCardInOpening(deck, key, {
+      trials: 999999,
+      rng: mulberry32(2),
+    });
+    expect(a).toBe(b);
   });
 
   it("returns 0 when the target is not in the deck", () => {
-    const rng = mulberry32(11);
-    const p = probCardInOpening(makeDeck(), "nonexistent card", {
-      trials: 500,
+    const p = probCardInOpening(makeDeck(), "nonexistent card");
+    expect(p).toBe(0);
+  });
+});
+
+// A land-heavy deck for mulligan tests: 50 lands + 49 spells (99-card library).
+// ~50% lands keeps a 7-card hand's land count reliably inside [2, 5].
+function makeLandHeavyDeck(): Deck {
+  return {
+    id: "heavy",
+    name: "Land Heavy",
+    source: "manual",
+    cards: [
+      { name: "Forest", count: 50 },
+      { name: "Grizzly Bears", count: 49 },
+    ],
+    commanders: [{ name: "Omnath, Locus of Mana", count: 1 }],
+  };
+}
+
+// A land-light deck: 6 lands + 93 spells (99-card library).
+function makeLandLightDeck(): Deck {
+  return {
+    id: "light",
+    name: "Land Light",
+    source: "manual",
+    cards: [
+      { name: "Forest", count: 6 },
+      { name: "Grizzly Bears", count: 93 },
+    ],
+    commanders: [{ name: "Omnath, Locus of Mana", count: 1 }],
+  };
+}
+
+describe("mulliganAnalytics", () => {
+  it("keepableByMulligans has length maxMulligans+1, is in [0,1] and monotonic non-decreasing", () => {
+    const rng = mulberry32(7);
+    const res = mulliganAnalytics(makeDeck(), makeMeta(), {
+      trials: 3000,
+      maxMulligans: 3,
       rng,
     });
-    expect(p).toBe(0);
+    expect(res.maxMulligans).toBe(3);
+    expect(res.keepableByMulligans).toHaveLength(4);
+    for (const p of res.keepableByMulligans) {
+      expect(p).toBeGreaterThanOrEqual(0);
+      expect(p).toBeLessThanOrEqual(1);
+    }
+    for (let k = 1; k < res.keepableByMulligans.length; k++) {
+      expect(res.keepableByMulligans[k]).toBeGreaterThanOrEqual(
+        res.keepableByMulligans[k - 1] - 1e-12,
+      );
+    }
+  });
+
+  it("mulliganRate === 1 - keepableByMulligans[0]", () => {
+    const rng = mulberry32(88);
+    const res = mulliganAnalytics(makeDeck(), makeMeta(), {
+      trials: 2000,
+      rng,
+    });
+    expect(res.mulliganRate).toBeCloseTo(1 - res.keepableByMulligans[0], 12);
+  });
+
+  it("defaults to trials 3000 (implied) and maxMulligans 3", () => {
+    const rng = mulberry32(5);
+    const res = mulliganAnalytics(makeDeck(), makeMeta(), { rng });
+    expect(res.maxMulligans).toBe(3);
+    expect(res.keepableByMulligans).toHaveLength(4);
+  });
+
+  it("a mostly-lands deck has higher keepable[0] than a land-light deck", () => {
+    const rngA = mulberry32(101);
+    const rngB = mulberry32(202);
+    const heavy = mulliganAnalytics(makeLandHeavyDeck(), makeMeta(), {
+      trials: 4000,
+      rng: rngA,
+    });
+    const light = mulliganAnalytics(makeLandLightDeck(), makeMeta(), {
+      trials: 4000,
+      rng: rngB,
+    });
+    // Land-heavy keeps 2..5 lands often; land-light rarely reaches 2 lands.
+    expect(heavy.keepableByMulligans[0]).toBeGreaterThan(0.5);
+    expect(light.keepableByMulligans[0]).toBeLessThan(
+      heavy.keepableByMulligans[0],
+    );
+    // More mulligans never hurt the keep probability.
+    expect(heavy.keepableByMulligans[3]).toBeGreaterThanOrEqual(
+      heavy.keepableByMulligans[0] - 1e-12,
+    );
   });
 });

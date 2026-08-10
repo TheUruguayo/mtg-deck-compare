@@ -89,9 +89,19 @@ export interface ColorSourceInfo {
 }
 
 /**
- * Count land sources per color (copies-weighted). Fetch/tutor lands count as a
- * source for every color they can get (the standard deckbuilding approximation).
- * `fallback` for generic fetches defaults to the commander colors (or all 5).
+ * Count mana sources per color (copies-weighted). Counts BOTH lands and nonland
+ * mana producers (rocks/dorks):
+ *  - Lands: use the flexible land/tutor color logic (`landColorsProvided`), so a
+ *    fetch/tutor land counts as a source for every color it can get (the standard
+ *    deckbuilding approximation). `fallback` for generic fetches defaults to the
+ *    commander colors (or all 5).
+ *  - Nonland producers (mana rocks/dorks): any WUBRG color in `producedMana`
+ *    counts as a source for that color. Colorless-only producers (e.g. Sol Ring,
+ *    producedMana ["C"]) contribute to no color, as expected.
+ *
+ * Counting nonland producers aligns this with `pipBalance` (which already counts
+ * every card's `producedMana`) and stops underestimating P(color) in decks that
+ * lean on artifact ramp / mana dorks.
  */
 export function colorSources(
   deck: Deck,
@@ -102,10 +112,18 @@ export function colorSources(
   const counts: Record<Color, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 };
   for (const c of deck.cards) {
     const card = cardMeta(c.name, meta);
-    if (!isLand(card)) continue;
+    if (!card) continue;
     const n = c.count > 0 ? c.count : 1;
-    for (const color of landColorsProvided(card, fallback)) {
-      counts[color] += n;
+    if (isLand(card)) {
+      // Lands (incl. fetches/tutors) via the flexible land-color logic.
+      for (const color of landColorsProvided(card, fallback)) {
+        counts[color] += n;
+      }
+    } else {
+      // Nonland mana producers (rocks/dorks): each produced WUBRG color counts.
+      for (const m of card.producedMana ?? []) {
+        if ((COLORS as string[]).includes(m)) counts[m as Color] += n;
+      }
     }
   }
   return COLORS.map((color) => ({ color, sources: counts[color] }));

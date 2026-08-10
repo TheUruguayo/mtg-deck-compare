@@ -1,0 +1,362 @@
+/* ==========================================================================
+   Health Overview — "one glance" deck dashboard shown above the analysis tabs.
+   Reuses the global "Elegant Dark" tokens defined in styles.css.
+   ========================================================================== */
+
+.ho {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  /* Local semáforo palette — always paired with an icon for a11y. */
+  --ho-ok: #4ca26a;
+  --ho-ok-soft: rgba(76, 162, 106, 0.14);
+  --ho-warn: #d9a441;
+  --ho-warn-soft: rgba(217, 164, 65, 0.14);
+  --ho-bad: var(--danger);
+  --ho-bad-soft: rgba(229, 72, 77, 0.13);
+}
+
+/* ---- Header ------------------------------------------------------------- */
+.ho__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ho__title {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+.ho__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition);
+}
+.ho__toggle:hover {
+  color: var(--text);
+}
+.ho__chevron {
+  font-size: 0.6rem;
+}
+
+/* ---- Loading ------------------------------------------------------------ */
+.ho__loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  padding: 14px 2px 4px;
+}
+
+/* ---- Grid --------------------------------------------------------------- */
+.ho__grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+/* ---- Card base ---------------------------------------------------------- */
+.ho-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  text-align: left;
+  min-width: 0;
+}
+
+/* Clickable cards (deep-link into a tab). */
+button.ho-card {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition),
+    transform var(--transition);
+}
+button.ho-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+button.ho-card:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.ho-card__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.ho-card__cta {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--info);
+}
+
+/* ---- Arquetipo ---------------------------------------------------------- */
+.ho-card--arch {
+  border-left: 3px solid var(--accent);
+}
+.ho-arch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ho-badge {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.ho-arch__conf {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.ho-arch__reason {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* ---- Semáforos de template ---------------------------------------------- */
+.ho-lights {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.ho-light {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.ho-light__icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ho-light__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.ho-light__val {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ho-light__val small {
+  opacity: 0.7;
+}
+
+.ho-light--ok {
+  background: var(--ho-ok-soft);
+  border-color: rgba(76, 162, 106, 0.4);
+}
+.ho-light--ok .ho-light__icon {
+  background: var(--ho-ok);
+  color: #06110a;
+}
+.ho-light--warn {
+  background: var(--ho-warn-soft);
+  border-color: rgba(217, 164, 65, 0.4);
+}
+.ho-light--warn .ho-light__icon {
+  background: var(--ho-warn);
+  color: #1a1300;
+}
+
+/* ---- Base de maná ------------------------------------------------------- */
+.ho-mana {
+  margin: 0;
+  font-size: 0.86rem;
+}
+.ho-mana--ok {
+  color: var(--ho-ok);
+  font-weight: 600;
+}
+.ho-mana__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ho-mana__item {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.ho-mana__item--warn {
+  color: var(--ho-warn);
+}
+.ho-mana__item--bad {
+  color: var(--ho-bad);
+}
+
+/* ---- Comandante --------------------------------------------------------- */
+.ho-cmd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ho-cmd strong {
+  font-family: var(--font-head);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.ho-cmd__cmc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.ho-cmd__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ho-cmd__none {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.ho-tag {
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.ho-tag--info {
+  color: var(--info);
+  border-color: rgba(108, 182, 255, 0.45);
+  background: var(--info-soft);
+}
+
+/* ---- Legalidad ---------------------------------------------------------- */
+.ho-card--legal.ho-card--ok {
+  border-left: 3px solid var(--ho-ok);
+}
+.ho-card--legal.ho-card--bad {
+  border-left: 3px solid var(--ho-bad);
+}
+.ho-legal {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ho-legal--ok {
+  color: var(--ho-ok);
+}
+.ho-legal--bad {
+  color: var(--ho-bad);
+}
+.ho-legal--muted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.ho-legal__detail {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* ---- CTAs --------------------------------------------------------------- */
+.ho-cta__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ho-cta__btn {
+  flex: 1 1 auto;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--transition), border-color var(--transition),
+    background var(--transition);
+}
+.ho-cta__btn:hover {
+  color: var(--info);
+  border-color: var(--info);
+  background: var(--info-soft);
+}
+
+/* ---- Responsive (375px) ------------------------------------------------- */
+@media (max-width: 640px) {
+  .ho {
+    padding: 14px 14px;
+  }
+  .ho__grid {
+    grid-template-columns: 1fr;
+  }
+  .ho-lights {
+    grid-template-columns: 1fr;
+  }
+  .ho-cta__row {
+    flex-direction: column;
+  }
+}

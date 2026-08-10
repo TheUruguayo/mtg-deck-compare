@@ -65,21 +65,42 @@ describe("mana — commander colors & tutors", () => {
 });
 
 describe("mana — color sources", () => {
-  it("counts land sources per color, weighting copies and flexible fetches", () => {
+  it("counts land AND nonland producers per color, weighting copies and flexible fetches", () => {
     const d = deck(
       [
         ["Forest", 5],
         ["Island", 4],
         ["Evolving Wilds", 1], // generic fetch → +1 to both U and G (commander UG)
-        ["Elvish Mystic", 1], // NOT a land → ignored
+        ["Elvish Mystic", 1], // nonland mana dork producing G → now counts as a G source
       ],
       ["Kinnan"],
     );
     const src = colorSources(d, M);
     const byColor = Object.fromEntries(src.map((s) => [s.color, s.sources]));
-    expect(byColor.G).toBe(6); // 5 Forest + 1 fetch
+    expect(byColor.G).toBe(7); // 5 Forest + 1 fetch + 1 Elvish Mystic (dork)
     expect(byColor.U).toBe(5); // 4 Island + 1 fetch
     expect(byColor.W).toBe(0);
+  });
+
+  it("counts a colored mana rock as a source but ignores colorless-only producers", () => {
+    const RM = meta({
+      "Signet UG": { typeLine: "Artifact", cmc: 2, producedMana: ["U", "G"] },
+      "Sol Ring": { typeLine: "Artifact", cmc: 1, producedMana: ["C"] },
+    });
+    const d = deck(
+      [
+        ["Signet UG", 1], // rock → +1 U and +1 G
+        ["Sol Ring", 1], // colorless only → no color source
+      ],
+      [],
+    );
+    const byColor = Object.fromEntries(
+      colorSources(d, RM).map((s) => [s.color, s.sources]),
+    );
+    expect(byColor.U).toBe(1);
+    expect(byColor.G).toBe(1);
+    expect(byColor.W).toBe(0);
+    expect(byColor.R).toBe(0);
   });
 });
 

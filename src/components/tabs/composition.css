@@ -349,6 +349,159 @@
   font-size: 0.88rem;
 }
 
+/* ---- Castability heatmap ------------------------------------------------ */
+.cast__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 4px;
+}
+.cast {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+  min-width: 360px;
+}
+.cast__corner {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 6px;
+}
+.cast__colhead {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  color: var(--text);
+  font-weight: 400;
+  width: 34px;
+}
+.cast__rowhead {
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  color: var(--text);
+  font-weight: 400;
+  text-align: right;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+.cast__cell {
+  min-width: 34px;
+  height: 30px;
+  text-align: center;
+  border-radius: 5px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Ramp breakdown ----------------------------------------------------- */
+.ramp {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ramp__row {
+  display: grid;
+  grid-template-columns: 190px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.ramp__name {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+.ramp__track {
+  height: 10px;
+  background: var(--bg-elev);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ramp__fill {
+  display: block;
+  height: 100%;
+  background: var(--info);
+  border-radius: 6px;
+  transition: width var(--transition);
+}
+.ramp__val {
+  font-size: 0.85rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  min-width: 24px;
+  text-align: right;
+}
+
+/* ---- Karsten mana base -------------------------------------------------- */
+.karsten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.karsten__row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.karsten__swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-weight: 700;
+  color: #10121a;
+  border: 1px solid var(--border-strong);
+}
+.karsten__text {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.karsten__text strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.karsten__gap {
+  color: var(--danger);
+}
+.karsten__ok-txt {
+  color: #6fd48a;
+}
+.karsten__light {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+}
+.karsten__light--ok {
+  color: #6fd48a;
+  background: rgba(111, 212, 138, 0.14);
+  border-color: rgba(111, 212, 138, 0.4);
+}
+.karsten__light--low {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.karsten__light--veryLow {
+  color: var(--danger);
+  background: rgba(229, 72, 77, 0.12);
+  border-color: var(--danger);
+}
+
 /* ---- Responsive (375px) ------------------------------------------------- */
 @media (max-width: 560px) {
   .comp-stats {
@@ -377,5 +530,28 @@
   }
   .comp-legend {
     gap: 10px;
+  }
+  .ramp__row {
+    grid-template-columns: 130px 1fr auto;
+    gap: 8px;
+  }
+  .ramp__name {
+    font-size: 0.8rem;
+  }
+  .karsten__row {
+    grid-template-columns: 30px 1fr auto;
+    gap: 8px;
+  }
+  .karsten__text {
+    font-size: 0.82rem;
+  }
+  .karsten__light {
+    font-size: 0.66rem;
+    padding: 2px 7px;
+  }
+  .cast__cell,
+  .cast__colhead {
+    min-width: 30px;
+    width: 30px;
   }
 }

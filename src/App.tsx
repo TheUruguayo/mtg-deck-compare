@@ -11,8 +11,18 @@ import { CompositionTab } from "./components/tabs/CompositionTab";
 import { HandsTab } from "./components/tabs/HandsTab";
 import { ProbabilityTab } from "./components/tabs/ProbabilityTab";
 import { ReportTab } from "./components/tabs/ReportTab";
+import { CommanderTab } from "./components/tabs/CommanderTab";
+import { HealthOverview } from "./components/HealthOverview";
+import { EXAMPLE_DECKLIST } from "./lib/exampleDeck";
+import { parseDecklist } from "./lib/decklist";
 
-type TabId = "compare" | "composition" | "hands" | "probability" | "report";
+type TabId =
+  | "compare"
+  | "composition"
+  | "commander"
+  | "hands"
+  | "probability"
+  | "report";
 
 interface TabDef {
   id: TabId;
@@ -26,6 +36,7 @@ interface TabDef {
 const TABS: TabDef[] = [
   { id: "compare", label: "Comparar", minDecks: 2, single: false },
   { id: "composition", label: "Composición", minDecks: 1, single: true },
+  { id: "commander", label: "Comandante", minDecks: 1, single: true },
   { id: "hands", label: "Manos", minDecks: 1, single: true },
   { id: "probability", label: "Probabilidades", minDecks: 1, single: true },
   { id: "report", label: "Reporte", minDecks: 1, single: true },
@@ -154,6 +165,23 @@ export default function App() {
     };
   }, [decks]);
 
+  function loadExample() {
+    const deck = parseDecklist(EXAMPLE_DECKLIST, "Kinnan (ejemplo)");
+    addDeck(deck);
+  }
+
+  // Move a deck to the front (index 0) — it becomes the "principal" for compare.
+  function makeMain(id: string) {
+    setDecks((prev) => {
+      const from = prev.findIndex((d) => d.id === id);
+      if (from <= 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.unshift(moved);
+      return next;
+    });
+  }
+
   const comparison: ComparisonResult | null = useMemo(() => {
     if (decks.length < 2) return null;
     return compareDecks(decks, 0);
@@ -182,6 +210,7 @@ export default function App() {
             selectedId={selectedDeck?.id ?? null}
             onSelect={setSelectedId}
             onReorder={reorderDecks}
+            onMakeMain={makeMain}
             onRemove={removeDeck}
           />
         )}
@@ -207,6 +236,13 @@ export default function App() {
                 manos y calcular probabilidades; con <strong>dos o más</strong>,
                 compararlos.
               </p>
+              <button
+                type="button"
+                className="btn btn--primary empty-state__example"
+                onClick={loadExample}
+              >
+                Cargar mazo de ejemplo (Kinnan)
+              </button>
             </div>
           </section>
         ) : (
@@ -248,6 +284,14 @@ export default function App() {
               </p>
             )}
 
+            {activeDef.single && selectedDeck && (
+              <HealthOverview
+                deck={selectedDeck}
+                meta={meta}
+                onNavigate={(tab) => setActiveTab(tab as TabId)}
+              />
+            )}
+
             {!tabUsable ? (
               <p className="banner banner--info">
                 Esta vista necesita al menos {activeDef.minDecks} mazos.
@@ -258,6 +302,8 @@ export default function App() {
               )
             ) : activeTab === "composition" ? (
               selectedDeck && <CompositionTab deck={selectedDeck} meta={meta} />
+            ) : activeTab === "commander" ? (
+              selectedDeck && <CommanderTab deck={selectedDeck} meta={meta} />
             ) : activeTab === "hands" ? (
               selectedDeck && <HandsTab deck={selectedDeck} meta={meta} />
             ) : activeTab === "probability" ? (
