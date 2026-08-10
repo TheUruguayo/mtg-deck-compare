@@ -97,18 +97,40 @@ export default function App() {
 
     let cancelled = false;
     const names = Array.from(originalByKey.values());
+    const requested = names.length;
     for (const key of missing) fetchedKeys.current.add(key);
+
+    // Merge a (partial) result map into meta.
+    const mergeMeta = (fetched: Map<string, ScryfallCard>) => {
+      setMeta((prev) => {
+        const next = new Map(prev);
+        for (const [key, card] of fetched) next.set(key, card);
+        return next;
+      });
+    };
 
     setMetaLoading(true);
     setMetaError(null);
-    fetchCardData(names)
+    // Stream partial results as batches land so the UI never looks frozen.
+    fetchCardData(names, {
+      onProgress: (partial) => {
+        if (!cancelled) mergeMeta(partial);
+      },
+    })
       .then((fetched) => {
         if (cancelled) return;
-        setMeta((prev) => {
-          const next = new Map(prev);
-          for (const [key, card] of fetched) next.set(key, card);
-          return next;
-        });
+        mergeMeta(fetched);
+        // Report any names Scryfall could not identify (likely typos / odd
+        // formatting in the pasted list) so a wrong land/card count is
+        // explained instead of silently off.
+        let resolved = 0;
+        for (const key of missing) if (fetched.has(key)) resolved++;
+        const notFound = requested - resolved;
+        setMetaError(
+          notFound > 0
+            ? `No se pudieron identificar ${notFound} de ${requested} cartas (revisá que los nombres estén bien escritos). El resto del análisis usa las que sí cargaron.`
+            : null,
+        );
       })
       .catch((err) => {
         if (cancelled) return;

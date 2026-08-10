@@ -109,17 +109,69 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
+const REQUEST_TIMEOUT_MS = 12000; // abort a stuck batch instead of hanging forever
+const MAX_ATTEMPTS = 2; // one retry on failure/timeout
+
+export interface FetchCardOpts {
+  /**
+   * Called after cached hits and after EACH network batch, with the cumulative
+   * map so far. Lets the UI show partial data immediately and never appear
+   * "stuck" if one batch is slow/fails.
+   */
+  onProgress?: (partial: Map<string, ScryfallCard>) => void;
+}
+
+/** POST one batch with a hard timeout; returns the card array or null on fail. */
+async function fetchBatch(
+  batch: Array<{ key: string; name: string }>
+): Promise<RawScryfallCard[] | null> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    if (attempt > 0) await delay(300);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(COLLECTION_URL, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifiers: batch.map((item) => ({ name: item.name })),
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        console.warn(`Scryfall batch failed with status ${res.status}.`);
+        continue; // retry
+      }
+      const json = (await res.json()) as CollectionResponse;
+      return json.data ?? [];
+    } catch (err) {
+      console.warn(
+        `Scryfall batch attempt ${attempt + 1} errored/timed out; ${
+          attempt + 1 < MAX_ATTEMPTS ? "retrying" : "giving up on this batch"
+        }.`,
+        err
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
 /**
  * Fetch Scryfall metadata for the given card names.
- * @returns a Map keyed by normalizeName(name). Missing cards are simply absent.
+ * Resilient: each batch has a timeout + one retry, a failed batch does not kill
+ * the rest, and partial results stream via `onProgress`. Always resolves.
+ * @returns a Map keyed by normalizeName(name). Cards Scryfall can't resolve
+ *   (unknown name) are simply absent from the map.
  */
 export async function fetchCardData(
-  names: string[]
+  names: string[],
+  opts: FetchCardOpts = {}
 ): Promise<Map<string, ScryfallCard>> {
   const result = new Map<string, ScryfallCard>();
 
-  // Deduplicate by normalized key, remembering one display name per key to
-  // send to Scryfall (Scryfall's fuzzy name resolution is case-insensitive).
+  // Deduplicate by normalized key, remembering one display name per key.
   const wanted = new Map<string, string>(); // key -> a display name
   for (const name of names) {
     const key = normalizeName(name);
@@ -139,52 +191,30 @@ export async function fetchCardData(
     }
   }
 
+  // Surface cached hits immediately.
+  if (result.size > 0) opts.onProgress?.(new Map(result));
   if (toFetch.length === 0) return result;
 
   const batches = chunk(toFetch, BATCH_SIZE);
 
   for (let b = 0; b < batches.length; b++) {
-    const batch = batches[b];
-
     // Be polite between requests (skip delay before the very first).
     if (b > 0) await delay(REQUEST_DELAY_MS);
 
-    try {
-      const res = await fetch(COLLECTION_URL, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          identifiers: batch.map((item) => ({ name: item.name })),
-        }),
-      });
-
-      if (!res.ok) {
-        console.warn(
-          `Scryfall batch failed with status ${res.status}; skipping ${batch.length} cards.`
-        );
-        continue; // don't let one bad batch kill the rest
-      }
-
-      const json = (await res.json()) as CollectionResponse;
-      const cards = json.data ?? [];
-
+    const cards = await fetchBatch(batches[b]);
+    if (cards) {
       for (const raw of cards) {
         const card = toScryfallCard(raw);
-        // Key by the normalized returned name so lookups line up exactly.
         const key = normalizeName(card.name);
         if (key === "") continue;
         memoryCache.set(key, card);
         writeLocalCache(key, card);
         result.set(key, card);
       }
-      // Cards not returned by Scryfall (not_found) are simply omitted.
-    } catch (err) {
-      // Network / parse error: warn and continue with the remaining batches.
-      console.warn("Scryfall batch request errored; continuing.", err);
     }
+    // Emit after every batch (even a failed one) so partial data shows and the
+    // UI never looks frozen.
+    opts.onProgress?.(new Map(result));
   }
 
   return result;
